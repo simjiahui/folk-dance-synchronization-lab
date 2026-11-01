@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "folk-dance-synchronization-lab"
+version = "0.1.0"
+description = "A reproducible laboratory for coupled movement-phase oscillators"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = [
+  "numpy==2.2.6", "scipy==1.15.3", "networkx==3.4.2", "plotly==6.1.2",
+  "streamlit==1.45.1", "scikit-learn==1.6.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.5", "ruff==0.11.13", "playwright==1.51.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

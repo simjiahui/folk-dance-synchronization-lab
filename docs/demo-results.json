@@ -1,0 +1,188 @@
+{
+  "seed": 42,
+  "final_order_parameter": 0.9988196955790294,
+  "eigenmode_rate_s^-1": 0.4686291501015236,
+  "eigenmode_max_error": 2.817913162880825e-08,
+  "relative_phase_recovery_s": 1.0000000000000018,
+  "tail_cycle_plv": [
+    0.9999970202470456,
+    0.9999971223267884,
+    0.9999973584451965,
+    0.999997577450687,
+    0.9999976547358904,
+    0.999997562573826,
+    0.9999973458185897,
+    0.9999971166493898
+  ],
+  "edge_sweep": [
+    {
+      "formation": "path",
+      "coupling": 0.2,
+      "budget": "edge",
+      "tail_mean_R": 0.9630192847375233,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "path",
+      "coupling": 0.8,
+      "budget": "edge",
+      "tail_mean_R": 0.9961275404717687,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "path",
+      "coupling": 1.6,
+      "budget": "edge",
+      "tail_mean_R": 0.9990756665578451,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "cycle",
+      "coupling": 0.2,
+      "budget": "edge",
+      "tail_mean_R": 0.9647928798080735,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "cycle",
+      "coupling": 0.8,
+      "budget": "edge",
+      "tail_mean_R": 0.9966450645913317,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "cycle",
+      "coupling": 1.6,
+      "budget": "edge",
+      "tail_mean_R": 0.9991609211864269,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "pairs",
+      "coupling": 0.2,
+      "budget": "edge",
+      "tail_mean_R": 0.741517372307762,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "pairs",
+      "coupling": 0.8,
+      "budget": "edge",
+      "tail_mean_R": 0.7453499305837623,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "pairs",
+      "coupling": 1.6,
+      "budget": "edge",
+      "tail_mean_R": 0.7455357744747442,
+      "seed": 42,
+      "duration_s": 18
+    }
+  ],
+  "total_sweep": [
+    {
+      "formation": "path",
+      "coupling": 0.2,
+      "budget": "total",
+      "tail_mean_R": 0.7304655265533059,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "path",
+      "coupling": 0.8,
+      "budget": "total",
+      "tail_mean_R": 0.9351860983594628,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "path",
+      "coupling": 1.6,
+      "budget": "total",
+      "tail_mean_R": 0.9684153588722073,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "cycle",
+      "coupling": 0.2,
+      "budget": "total",
+      "tail_mean_R": 0.6984460183063838,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "cycle",
+      "coupling": 0.8,
+      "budget": "total",
+      "tail_mean_R": 0.9266264268558122,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "cycle",
+      "coupling": 1.6,
+      "budget": "total",
+      "tail_mean_R": 0.9647928798080735,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "pairs",
+      "coupling": 0.2,
+      "budget": "total",
+      "tail_mean_R": 0.646296653218408,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "pairs",
+      "coupling": 0.8,
+      "budget": "total",
+      "tail_mean_R": 0.741517372307762,
+      "seed": 42,
+      "duration_s": 18
+    },
+    {
+      "formation": "pairs",
+      "coupling": 1.6,
+      "budget": "total",
+      "tail_mean_R": 0.7446034564508962,
+      "seed": 42,
+      "duration_s": 18
+    }
+  ],
+  "forecast_scores": [
+    {
+      "model": "persistence",
+      "phase_circular_rmse_rad": 1.6916329638376146,
+      "order_parameter_rmse": 1.1234509007785127e-06,
+      "out_of_range_R_fraction": 0.0,
+      "validation_phase_rmse": 1.6961691612054481
+    },
+    {
+      "model": "linear",
+      "phase_circular_rmse_rad": 0.08844884385792906,
+      "order_parameter_rmse": 0.002836858334530115,
+      "out_of_range_R_fraction": 0.16,
+      "validation_phase_rmse": 0.08035119943800277
+    },
+    {
+      "model": "esn",
+      "phase_circular_rmse_rad": 0.05623740686649351,
+      "order_parameter_rmse": 0.0034884435711278854,
+      "out_of_range_R_fraction": 0.0,
+      "validation_phase_rmse": 0.09693588599154593
+    }
+  ]
+}

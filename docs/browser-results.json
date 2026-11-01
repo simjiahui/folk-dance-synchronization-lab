@@ -1,0 +1,13 @@
+{
+  "browser": "Chromium",
+  "pages_checked": 5,
+  "play_pause_and_synchronized_cursor": "passed",
+  "downloads": [
+    "JSON reimport",
+    "CSV",
+    "NPZ"
+  ],
+  "sweep": "passed",
+  "forecast": "passed",
+  "page_errors": []
+}

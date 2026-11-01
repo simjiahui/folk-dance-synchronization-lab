@@ -1,0 +1,2 @@
+# Streamlit Community Cloud installs the standalone package and its pinned runtime.
+-e .

@@ -1,0 +1,44 @@
+name: Validate laboratory
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  numerical-and-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -e '.[dev]'
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+      - run: python examples/reproduce.py --output outputs/ci
+      - run: python -m playwright install --with-deps chromium
+      - name: Real-browser smoke test
+        run: |
+          python -m streamlit run app.py --server.address 127.0.0.1 > /tmp/app.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid"' EXIT
+          python - <<'PY'
+          import time, urllib.request
+          for attempt in range(60):
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health') as response:
+                      assert response.read() == b'ok'
+                      break
+              except OSError:
+                  time.sleep(1)
+          else:
+              raise RuntimeError('Streamlit did not become healthy')
+          PY
+          python examples/browser_smoke.py --screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: numerical-and-browser-evidence
+          path: |
+            outputs/ci
+            docs/screenshots/*.png
