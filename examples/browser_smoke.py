@@ -102,6 +102,13 @@ def main():
                 page.wait_for_timeout(500)  # Faster repeats count as accidental.
                 button.click()
                 assert frame.evaluate("circle.state()")["taps"] == 5
+                # The coupling can change mid-dance, and the spacebar still taps afterwards.
+                frame.locator("#pull").focus()
+                page.keyboard.press("End")
+                assert "3.0" in frame.locator("#pullValue").inner_text()
+                page.wait_for_timeout(500)
+                page.keyboard.press("Space")
+                assert frame.evaluate("circle.state()")["taps"] == 6
                 frame.get_by_label("Tap for me").check()
                 frame.locator("#music").check()
                 page.wait_for_timeout(6000)

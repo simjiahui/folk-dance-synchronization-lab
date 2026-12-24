@@ -20,6 +20,7 @@ def by_label(elements, label):
 
 def test_start_page_scenes():
     at = app()
+    assert sum(m.value.count("youtube.com/watch") for m in at.markdown) == 4
     scenes = by_label(at.radio, "Scene")
     for title in scenes.options:
         by_label(at.radio, "Scene").set_value(title).run()
