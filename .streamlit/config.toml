@@ -1,5 +1,5 @@
 [theme]
-primaryColor = "#12BFAE"
+primaryColor = "#0f8f82"
 [server]
 headless = true
 maxUploadSize = 2

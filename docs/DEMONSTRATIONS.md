@@ -29,6 +29,28 @@ of seeds. R = 1 is perfect synchrony.
   group together. Their R mostly reflects the starting phases and frequencies.
 - These are values after 18 s. With weak coupling the group is still settling.
 
+## Can a circle get stuck?
+
+Eight dancers holding hands (K = 1 per edge), with phases drawn from the whole cycle and
+natural frequencies 2π/2.1 + N(0, 0.2²) rad/s, simulated for 40 s with seeds 0–299. A
+circle counts as stuck when the phase differences around it add up to a nonzero number
+of full turns at the end.
+
+| Condition | Stuck in a wave | R above 0.9 at the end | Median R |
+| --- | --- | --- | --- |
+| Circle | 54 of 300 | 245 of 300 | 0.981 |
+| Circle with music (T = 2 s, F = 0.8) | 0 of 300 | 300 of 300 | 0.997 |
+| Open line | not possible | 179 of 300 | 0.933 |
+
+- R is averaged over the last 3 s.
+- In a stuck circle, neighbours are about an eighth of a cycle apart, so they are fairly
+  close to each other while the group as a whole is not in step. These are the known
+  *twisted states* of oscillators on a ring; see [research context](RESEARCH.md).
+- The open line has no loop and so no such wave, but it settles more slowly and its two
+  ends can stay further apart.
+- The comparison of formations above starts all phases within ±1 rad, where this does
+  not arise. The proportion that gets stuck depends on these settings and on group size.
+
 ## Can a model forecast the movement?
 
 Eight dancers in a circle, driven by music (T = 4 s, F = 0.4), with dancer 1 kicked

@@ -200,6 +200,24 @@
       "seeds": 60
     }
   ],
+  "stuck_circles": {
+    "seeds": 300,
+    "circle": {
+      "stuck_in_wave": 54,
+      "R_above_0.9": 245,
+      "median_R": 0.9814535519352038
+    },
+    "circle_with_music": {
+      "stuck_in_wave": 0,
+      "R_above_0.9": 300,
+      "median_R": 0.9968403492763291
+    },
+    "line": {
+      "stuck_in_wave": 0,
+      "R_above_0.9": 179,
+      "median_R": 0.9325186173187268
+    }
+  },
   "forecast_ensemble": {
     "seeds": 60,
     "reservoirs_per_seed": 10,

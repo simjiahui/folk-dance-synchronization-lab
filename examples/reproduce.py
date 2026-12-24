@@ -3,6 +3,7 @@
 import argparse
 import json
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -18,8 +19,10 @@ from folk_dance_lab.io import export_csv, export_json, export_npz
 from folk_dance_lab.metrics import entrainment, order_parameter
 from folk_dance_lab.model import Kick, Simulation, simulate
 from folk_dance_lab.networks import contact_graph, visual_graph
+from folk_dance_lab.scenes import stuck_ensemble
 
 SEEDS = range(60)
+CIRCLE_SEEDS = range(300)
 RESERVOIRS = range(10)
 STEP = 0.2  # Forecast sampling interval, seconds.
 
@@ -104,6 +107,7 @@ def main():
             "eigenmode_max_error": exp["max_absolute_error"],
             "edge_ensemble": ensemble_sweep(SEEDS, pool.map, budget="edge"),
             "total_ensemble": ensemble_sweep(SEEDS, pool.map, budget="total"),
+            "stuck_circles": stuck_ensemble(CIRCLE_SEEDS, partial(pool.map, chunksize=10)),
             "forecast_ensemble": forecast_ensemble(pool.map),
         }
     (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")

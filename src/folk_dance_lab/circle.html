@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Join the circle</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px "Source Sans Pro", system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: 430px; border-radius: 12px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 2px 0; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 18px;
+           background: #0f8f82; color: #fff; cursor: pointer; }
+  #tap { flex: 1 1 240px; font-size: 20px; padding: 16px; touch-action: manipulation; user-select: none;
+         -webkit-user-select: none; }
+  #tap:active { background: #0b6e64; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #16b8a6; outline-offset: 2px; }
+  label { display: inline-flex; align-items: center; gap: 7px; }
+  input { accent-color: #12a594; }
+  input[type=range] { width: 120px; }
+  p { margin: 10px 2px 0; min-height: 1.4em; }
+  @media (max-width: 680px) {
+    canvas { height: 340px; }
+    .bar { gap: 6px 12px; } #tap { flex-basis: 150px; font-size: 18px; } #again { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="You and seven simulated dancers holding hands in a circle,
+ with recent stamps and how closely the group is in step"></canvas>
+<div class="bar">
+  <button id="tap">Start</button>
+  <button id="again">Start again</button>
+</div>
+<p id="status" aria-live="off">Press Start to watch the others. Then tap to join in.</p>
+<p id="reach"></p>
+<div class="bar">
+  <label>Pull through held hands <input id="pull" type="range" min="0" max="3" step="0.1" value="1.5">
+    <span id="pullValue"></span></label>
+  <label><input id="music" type="checkbox"> Music</label>
+  <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+</div>
+<div class="bar">
+  <label><input id="auto" type="checkbox"> Tap for me, once every</label>
+  <label><input id="tempo" type="range" min="1.4" max="3.4" step="0.05" value="2"
+    aria-label="Seconds between automatic taps"> <span id="tempoValue"></span></label>
+</div>
+<script>
+const D = /*DATA*/null, C = /*COLORS*/null;
+const N = D.dancers, OTHERS = N - 1;
+/*STAGE*/
+const W = TAU / D.period, WINDOW = 12;   // Everyone else's natural pace; seconds shown.
+const wrap = x => x - TAU * Math.round(x / TAU);
+
+// ---- The model ---------------------------------------------------------------------
+// theta[0] is you. me is your phase, or null while you are not dancing (then you hold no hands).
+function rates(theta, me, K, F, beat) {
+  return theta.map((x, i) => {
+    if (i === 0) return 0;
+    let pull = 0;
+    for (const j of [i - 1, (i + 1) % N])
+      if (j !== 0) pull += Math.sin(theta[j] - x);
+      else if (me !== null) pull += Math.sin(me - x);
+    return W + K * pull + F * Math.sin(beat - x);
+  });
+}
+// Heun's method in steps of at most 5 ms; phase and beat give values at a time.
+function advance(theta, t, dt, phase, K, F, beat) {
+  const steps = Math.ceil(dt / 0.005), h = dt / steps;
+  for (let k = 0; k < steps; k++, t += h) {
+    const a = rates(theta, phase(t), K, F, beat(t));
+    const b = rates(theta.map((x, i) => x + h * a[i]), phase(t + h), K, F, beat(t + h));
+    theta = theta.map((x, i) => x + h * (a[i] + b[i]) / 2);
+  }
+  return theta;
+}
+const reach = K => 2 * K / OTHERS;   // Largest difference in pace the others can follow.
+
+// ---- State -------------------------------------------------------------------------
+let running = false, clock = 0, before = 0, theta, taps, interval, landed, history, offsets, note, beatStart;
+function reset() {
+  theta = Array.from({length: N}, () => Math.random() * TAU);
+  taps = []; interval = D.period; landed = Array(N).fill(-9); history = []; offsets = []; clock = 0;
+  note = {cycle: 0, index: 0}; beatStart = 0;
+}
+const K = () => Number($("pull").value), auto = () => $("auto").checked;
+const dancing = t => taps.length > 0 && t - taps[taps.length - 1] < 2.2 * interval;
+function myPhase(t) {
+  // From one tap to the next at your recent tempo; if you are late, you wait on the ground.
+  return dancing(t) ? Math.min(1, Math.max(0, (t - taps[taps.length - 1]) / interval)) * TAU : null;
+}
+const beat = t => W * (t - beatStart);
+
+function tap(t) {
+  if (taps.length) {
+    const gap = t - taps[taps.length - 1];
+    if (gap < 0.25) return;
+    if (dancing(t)) interval = auto() || taps.length < 2 ? gap : (interval + gap) / 2;
+    else { offsets = []; interval = D.period; }
+  }
+  taps.push(t); landed[0] = t;
+  history.push([t, 0]);
+  const mean = Math.atan2(...["sin", "cos"].map(f => theta.slice(1).reduce((s, x) => s + Math[f](x), 0)));
+  offsets.push(mean);
+  if (audio) instrument({kind: "stamp", value: 0, loud: 1}, audio.currentTime);
+}
+const live = () => clock + Math.min(0.1, (performance.now() - before) / 1000);
+
+function press() {
+  if (!running) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume(); newBus();
+    } catch (error) { audio = null; }
+    running = true; before = performance.now();
+    $("tap").textContent = matchMedia("(pointer: coarse)").matches ? "Tap here" : "Tap here or press the spacebar";
+    requestAnimationFrame(frame);
+  } else if (!auto()) tap(live());
+}
+$("tap").addEventListener("pointerdown", e => { e.preventDefault(); $("tap").focus(); press(); });
+document.addEventListener("keydown", e => {
+  if (e.code !== "Space" && !(e.code === "Enter" && e.target === $("tap"))) return;
+  if (e.target !== $("tap") && e.target !== document.body) return;
+  e.preventDefault();
+  if (!e.repeat) press();
+});
+$("tap").addEventListener("keyup", e => { if (e.code === "Space") e.preventDefault(); });
+$("again").onclick = () => { reset(); draw(); $("tap").focus(); };
+$("volume").oninput = e => { if (bus) bus.gain.value = Number(e.target.value); };
+$("music").onchange = () => { beatStart = clock; note = {cycle: 0, index: 0}; offsets = []; labels(); };
+$("auto").onchange = () => { taps = []; offsets = []; interval = D.period; labels(); };
+$("tempo").oninput = () => { offsets = []; labels(); };
+$("pull").oninput = () => { offsets = []; labels(); };
+
+function labels() {
+  const r = reach(K());
+  $("pullValue").textContent = K().toFixed(1);
+  $("tempoValue").textContent = `${Number($("tempo").value).toFixed(2)} s`;
+  $("reach").textContent = $("music").checked
+    ? "With music on, the others also listen to the music, so they are harder to lead."
+    : `At this pull, the others can keep up with you if you stamp once every ${(TAU / (W + r)).toFixed(2)} to `
+      + `${(TAU / (W - r)).toFixed(2)} s. On their own, they stamp every ${D.period} s.`;
+}
+function playMusic() {
+  if (!$("music").checked || !audio) return;
+  for (;;) {
+    const n = D.notes[note.index], at = beatStart + note.cycle * D.loop + n[0];
+    if (at > clock + 0.25) return;
+    if (at >= clock) instrument({kind: n[1], value: n[2], loud: n[3]}, audio.currentTime + at - clock);
+    if (++note.index === D.notes.length) { note.index = 0; note.cycle++; }
+  }
+}
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (performance.now() - before) / 1000));
+  before = performance.now();
+  if (dt > 0) {
+    if (auto()) {
+      const every = Number($("tempo").value);
+      if (!taps.length || clock - taps[taps.length - 1] >= every) {
+        const due = taps.length ? taps[taps.length - 1] + every : clock;
+        tap(clock - due < every ? due : clock);
+      }
+      interval = every;
+    }
+    const old = theta;
+    theta = advance(theta, clock, dt, myPhase, K(), $("music").checked ? 0.8 : 0, beat);
+    clock += dt;
+    for (let i = 1; i < N; i++)
+      if (Math.floor(theta[i] / TAU) > Math.floor(old[i] / TAU)) {
+        landed[i] = clock; history.push([clock, i]);
+        if (audio) instrument({kind: "stamp", value: i, loud: 1}, audio.currentTime);
+      }
+    history = history.filter(h => h[0] > clock - WINDOW);
+    curve.push([clock, together()]);
+    curve = curve.filter(c => c[0] > clock - WINDOW && c[0] <= clock);
+    playMusic();
+  }
+  draw(); report();
+  requestAnimationFrame(frame);
+}
+let curve = [];
+function together() {
+  const me = myPhase(clock), all = theta.slice(1).concat(me === null ? [] : [me]);
+  return Math.hypot(...["cos", "sin"].map(f => all.reduce((s, x) => s + Math[f](x), 0))) / all.length;
+}
+function report() {
+  if (!dancing(clock)) { $("status").textContent = "The others are dancing. Tap whenever you want to stamp."; return; }
+  const last = offsets[offsets.length - 1], ms = Math.round(Math.abs(last) / TAU * interval * 1000);
+  let words = ms < 60 ? "You stamped with the others." : `You stamped ${ms} ms ${last > 0 ? "after" : "before"} the others.`;
+  if (taps.length > 1) words += ` Your tempo: once every ${interval.toFixed(2)} s.`;
+  const recent = offsets.slice(-4);
+  if (recent.length === 4) {
+    const steady = Math.hypot(...["cos", "sin"].map(f => recent.reduce((s, x) => s + Math[f](x), 0))) / 4;
+    if (steady > 0.97 && together() < 0.5)
+      words += " But a wave is travelling around the circle. Stop tapping for about 10 seconds: letting go of their hands should free it.";
+    else words += steady > 0.97 ? " You and the circle are keeping the same tempo." : " You and the circle are not at the same tempo yet.";
+  }
+  $("status").textContent = words;
+}
+
+// ---- Drawing -----------------------------------------------------------------------
+function floor(w, h) {
+  const rx = w * 0.38, ry = h * 0.23, cx = w / 2, cy = h * 0.66, size = Math.min(h * 0.24, w * 0.19);
+  const place = i => { const q = TAU * i / N + Math.PI / 2; return [cx + rx * Math.cos(q), cy + ry * Math.sin(q)]; };
+  g.strokeStyle = C.border; g.lineWidth = 1;
+  g.beginPath(); g.ellipse(cx, cy, rx * 1.2, ry * 1.32, 0, 0, TAU); g.stroke();
+  const hand = [], me = myPhase(clock);
+  for (const i of [...theta.keys()].sort((a, b) => place(a)[1] - place(b)[1]))
+    hand[i] = dancer(...place(i), size, i, i ? theta[i] : me || 0, clock - landed[i]);
+  g.strokeStyle = C.dark ? "#e8b967" : "#b07a1c"; g.lineWidth = Math.max(2, size * 0.05);
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N, p = hand[i], q = hand[j];
+    if ((!i || !j) && me === null) continue;
+    g.beginPath(); g.moveTo(p.x, p.y); g.quadraticCurveTo((p.x + q.x) / 2, (p.y + q.y) / 2 + size * 0.22, q.x, q.y); g.stroke();
+  }
+  text("You", cx, cy + ry + size * 0.32, 15, C.text, "center", 700);
+}
+function graphs(x0, y0, w, h) {
+  const left = x0 + 36, width = w - 50, top = y0 + 30, rows = h * (h > 300 ? 0.5 : 0.33), x = u => left + width * (1 - (clock - u) / WINDOW);
+  text("Stamps in the last 12 seconds", left, y0 + 18, 14, C.text, "left", 600);
+  for (let i = 0; i < N; i++) {
+    const y = top + rows * (i + 0.5) / N;
+    if (!i || rows / N >= 9) text(i ? i + 1 : "You", left - 7, y + 4, 11, i ? C.muted : C.text, "right", i ? 400 : 700);
+    g.strokeStyle = C.border; g.lineWidth = 1; g.beginPath(); g.moveTo(left, y); g.lineTo(left + width, y); g.stroke();
+  }
+  for (const [u, i] of history) {
+    g.fillStyle = color(i);
+    g.beginPath(); g.arc(x(u), top + rows * (i + 0.5) / N, Math.min(i ? 4.2 : 5.5, rows / N * 0.45), 0, TAU); g.fill();
+  }
+  const base = y0 + h - 14, high = base - h * 0.23;
+  text("How well the group is in step", left, high - 14, 14, C.text, "left", 600);
+  text(`${Math.round(together() * 100)}%`, left + width, high - 12, 19, C.dark ? "#2ed0bd" : "#0b7a6f", "right", 700);
+  g.strokeStyle = C.border; g.lineWidth = 1;
+  [base, high].forEach(y => { g.beginPath(); g.moveTo(left, y); g.lineTo(left + width, y); g.stroke(); });
+  g.strokeStyle = C.dark ? "#2ed0bd" : "#0b7a6f"; g.lineWidth = 2; g.beginPath();
+  curve.forEach(([u, r]) => g.lineTo(x(u), base - (base - high) * r)); g.stroke();
+}
+function draw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, r = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.fillStyle = C.panel; g.fillRect(0, 0, w, h);
+  if (w > 680) { g.save(); floor(w * 0.52, h); g.restore(); graphs(w * 0.52, 12, w * 0.47, h - 18); }
+  else { floor(w, h * 0.47); graphs(0, h * 0.47, w, h * 0.52); }
+}
+window.addEventListener("resize", draw);
+reset(); labels(); draw();
+
+// Used by the automated checks: lead a synchronized circle at a steady pace with this same
+// model, and return how far the others drift, in turns, during the second half.
+window.circle = {
+  reach: K => reach(K),
+  state: () => ({clock, taps: taps.length, together: together(), audio: audio ? audio.state : null}),
+  drift(difference, K, seconds) {
+    let x = Array(N).fill(0), half;
+    const me = t => (W + difference) * t, gap = k => x[OTHERS >> 1] - me(k / 10);
+    for (let k = 0; k < seconds * 10; k++) {
+      if (k === seconds * 5) half = gap(k);
+      x = advance(x, k / 10, 0.1, me, K, 0, () => 0);
+    }
+    return Math.abs(gap(seconds * 10) - half) / TAU;
+  },
+};
+</script>
+</body>
+</html>

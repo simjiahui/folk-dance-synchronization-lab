@@ -25,27 +25,78 @@ from folk_dance_lab.metrics import (
     phase_slips,
 )
 from folk_dance_lab.model import Kick, Simulation, simulate
-from folk_dance_lab.networks import (
-    contact_graph,
-    coupling_matrix,
-    laplacian,
-    spectrum,
-    visual_graph,
-)
-from folk_dance_lab.plots import TEAL, floor_figure, playback_figure, playback_html, series, style
+from folk_dance_lab.networks import contact_graph, coupling_matrix, laplacian, visual_graph
+from folk_dance_lab.player import circle_html, player_html
+from folk_dance_lab.plots import GOLD, TEAL, series, style
+from folk_dance_lab.scenes import SCENES, scene_config
 
-st.set_page_config(page_title="Folk Dance · Synchronization Lab", page_icon="◉", layout="wide")
+st.set_page_config(page_title="Folk Dance Synchronization Lab", page_icon="◉", layout="wide")
 ROOT = Path(__file__).parent
-PAGES = [
-    "Dance Floor",
-    "Rhythm and Entrainment",
-    "Synchronization Analysis",
-    "Network Experiment Studio",
-    "Forecasting and Mathematical Background",
+START, JOIN, FLOOR, MUSIC, STEP, COMPARE, PREDICT, MATHS = PAGES = [
+    "Start here",
+    "Join the circle",
+    "Make your own dance",
+    "Following the music",
+    "Staying in step",
+    "Lines, circles and pairs",
+    "Predicting the dance",
+    "The maths, step by step",
 ]
+FORMATIONS = {"Circle": "cycle", "Open line": "path", "Separate pairs": "pairs"}
+SIGHT = {"Nobody": "none", "Next but one": "second-neighbors", "Everyone": "all-to-all"}
+STYLES = {"Steady pull": "entrainment", "Accented beats": "accent", "No music": "none"}
+NAMES = {
+    "persistence": "Freeze: repeat the last position",
+    "linear": "Linear model",
+    "esn": "Small neural network",
+    "music tempo": "Keep the beat",
+}
+
+# Every setting has a key, so choices survive visits to pages that hide the controls.
+DEFAULTS = {
+    "n": 8,
+    "formation": "Circle",
+    "sight": "Nobody",
+    "kh": 0.8,
+    "kv": 0.3,
+    "style": "Steady pull",
+    "force": 0.8,
+    "pattern": "2+2+3",
+    "period": 2.0,
+    "movement_period": 2.05,
+    "spread": 0.1,
+    "duration": 24,
+    "seed": 42,
+    "kick": False,
+    "kick_time": 10,
+    "kick_dancer": 1,
+    "kick_amplitude": 2.0,
+    "budget": "Each link",
+    "width": 0.07,
+    "s1": 1.0,
+    "s2": 0.7,
+    "s3": 0.9,
+    "s4": 0.7,
+    "normalize": True,
+}
+PRESETS = {
+    "Holding hands, with music": {},
+    "Holding hands, no music": {"style": "No music"},
+    "Open line": {"formation": "Open line"},
+    "Music only, no contact": {"kh": 0.0},
+    "Everyone can see everyone": {"sight": "Everyone", "kh": 0.0, "style": "No music"},
+    "Seven-beat accents": {"style": "Accented beats"},
+    "Someone stumbles": {"kick": True},
+}
+for name, value in DEFAULTS.items():
+    st.session_state[name] = st.session_state.get(name, value)
 
 
-@st.cache_data(max_entries=8, show_spinner=False)
+def apply_preset():
+    st.session_state.update(DEFAULTS | PRESETS[st.session_state.preset])
+
+
+@st.cache_data(max_entries=16, show_spinner=False)
 def run_cached(config):
     return simulate(config)
 
@@ -95,89 +146,105 @@ def table(columns):
     )
 
 
-with st.sidebar:
-    st.markdown(
-        '<div class="wordmark">◉ &nbsp; FOLK DANCE<br><span>SYNCHRONIZATION LAB</span></div>',
-        unsafe_allow_html=True,
+def theme():
+    return {"bg": bg, "panel": panel, "text": text, "muted": muted, "border": border, "dark": dark}
+
+
+def play(result):
+    components.html(player_html(result, theme()), height=540)
+
+
+def heading(title, lede):
+    st.markdown(f"<h1>{title}</h1><p class='lede'>{lede}</p>", unsafe_allow_html=True)
+
+
+def settings():
+    """Sidebar controls for the visitor's own dance; changes apply immediately."""
+    st.selectbox("Start from an example", list(PRESETS), key="preset", on_change=apply_preset)
+    st.slider("Number of dancers", 4, 24, step=2, key="n")
+    st.selectbox("Formation", list(FORMATIONS), key="formation")
+    st.slider(
+        "Pull through held hands",
+        0.0,
+        3.0,
+        step=0.1,
+        key="kh",
+        help="How strongly dancers adjust to the neighbours they hold hands with. 0 means "
+        "no hands. Called Kₕ in the maths.",
     )
-    page = st.radio("Explore the laboratory", PAGES)
-    appearance = st.selectbox("Appearance", ["Midnight", "Paper"], index=0)
-    st.divider()
-    preset = st.selectbox(
-        "Experiment preset",
-        [
-            "Connected circle",
-            "Open contact chain",
-            "Visual bridges",
-            "Music-only entrainment",
-            "Seven-unit accents",
-            "Perturb & recover",
-        ],
-    )
-    with st.form("simulation_controls"):
-        with st.expander("Formation & interactions", expanded=True):
-            n = st.slider("Dancers", 4, 24, 8, step=2)
-            kind = st.selectbox(
-                "Contact network",
-                ["cycle", "path", "pairs"],
-                index=1 if preset == "Open contact chain" else 0,
-            )
-            visual = st.selectbox(
-                "Visual network",
-                ["none", "second-neighbors", "all-to-all"],
-                index=2 if preset == "Visual bridges" else 0,
-            )
-            kh = st.slider(
-                "Contact coupling Kₕ",
-                0.0,
-                3.0,
-                0.0 if preset == "Music-only entrainment" else 0.8,
-                0.1,
-            )
-            kv = st.slider(
-                "Visual coupling Kᵥ", 0.0, 2.0, 0.3 if preset == "Visual bridges" else 0.0, 0.1
-            )
-            budget_label = st.selectbox(
-                "Coupling convention", ["Fixed edge coupling", "Fixed total channel budgets"]
-            )
-        with st.expander("Music & movement"):
-            family = st.selectbox(
-                "Forcing family",
-                ["Phase-difference entrainment", "Structured accents", "Unforced"],
-                index=1 if preset == "Seven-unit accents" else 0,
-            )
-            pattern = st.selectbox(
-                "Accent grouping", ["regular", "2+2+3", "2+3+2", "3+2+2"], index=1
-            )
-            period = st.slider("Musical cycle period · s", 2.0, 8.0, 4.0, 0.25)
-            width = st.slider("Accent width · cycle fraction", 0.02, 0.20, 0.07, 0.01)
-            s1 = st.slider("Accent 1 strength", 0.0, 2.0, 1.0, 0.1)
-            s2 = st.slider("Accent 2 strength", 0.0, 2.0, 0.7, 0.1)
-            s3 = st.slider("Accent 3 strength", 0.0, 2.0, 0.9, 0.1)
-            s4 = st.slider("Accent 4 strength · regular only", 0.0, 2.0, 0.7, 0.1)
-            normalize = st.checkbox("Normalize accent envelope RMS", True)
-            force = st.slider("Musical forcing strength F", 0.0, 2.0, 0.4, 0.1)
-            movement_period = st.slider("Natural movement cycle · s", 2.0, 8.0, 4.25, 0.25)
-            spread = st.slider("Natural frequency spread · rad/s", 0.0, 0.4, 0.08, 0.01)
-        with st.expander("Perturbation & numerics"):
-            duration = st.slider("Duration · s", 12, 60, 24, step=4)
-            seed = st.number_input("Random seed", 0, 100000, 42)
-            kick_enabled = st.checkbox("Enable phase kick", value=preset == "Perturb & recover")
-            kick_time = st.slider("Kick time · fraction of run", 0.1, 0.8, 0.4, 0.1)
-            kick_dancer = st.number_input("Perturbed dancer (1-based)", 1, n, 1)
-            kick_amplitude = st.slider("Phase kick · rad", 0.0, 3.0, 1.2, 0.1)
-        submitted = st.form_submit_button(
-            "Run simulation", type="primary", use_container_width=True
+    st.selectbox("Who they watch", list(SIGHT), key="sight")
+    if st.session_state.sight != "Nobody":
+        st.slider(
+            "Pull through watching", 0.0, 2.0, step=0.1, key="kv", help="Called Kᵥ in the maths."
         )
-    st.caption(
-        "DOP853 · rtol 10⁻⁸ · atol 10⁻¹⁰\n\nPublic demo: ≤24 dancers, ≤60 s, ≤120 playback frames."
+    st.selectbox("Music", list(STYLES), key="style")
+    if st.session_state.style != "No music":
+        st.slider("Pull of the music", 0.0, 2.0, step=0.1, key="force", help="F in the maths.")
+        st.selectbox("Beat grouping", list(PATTERNS), key="pattern")
+        st.slider("Length of one musical cycle · s", 1.5, 6.0, step=0.1, key="period")
+    st.checkbox("Make someone stumble", key="kick")
+    if st.session_state.kick:
+        st.session_state.kick_dancer = min(st.session_state.kick_dancer, st.session_state.n)
+        st.number_input("Which dancer", 1, st.session_state.n, key="kick_dancer")
+        st.slider("When · s", 1, 11, key="kick_time")
+        st.slider("How far out of step · radians", 0.0, 3.0, step=0.1, key="kick_amplitude")
+    with st.expander("More settings"):
+        st.slider("Dancers' natural cycle · s", 1.5, 6.0, step=0.05, key="movement_period")
+        st.slider("Difference in natural pace · rad/s", 0.0, 0.6, step=0.02, key="spread")
+        st.slider("Length of the dance · s", 12, 60, step=4, key="duration")
+        st.number_input("Random start", 0, 100000, key="seed")
+        st.selectbox(
+            "Strength applies to",
+            ["Each link", "All links together"],
+            key="budget",
+            help="'All links together' divides a fixed total strength among the links.",
+        )
+        if st.session_state.style == "Accented beats":
+            st.slider("Accent width · share of cycle", 0.02, 0.20, step=0.01, key="width")
+            for i in range(len(PATTERNS[st.session_state.pattern])):
+                st.slider(f"Accent {i + 1} strength", 0.0, 2.0, step=0.1, key=f"s{i + 1}")
+            st.checkbox("Keep overall accent power fixed", key="normalize")
+
+
+def build_config():
+    s = st.session_state
+    rng = np.random.default_rng(int(s.seed))
+    # Hidden accent settings are replaced by valid ones when accents are not in use.
+    accents = (
+        dict(width=s.width, strengths=(s.s1, s.s2, s.s3, s.s4), normalize=s.normalize)
+        if s.style == "Accented beats"
+        else {}
+    )
+    return Simulation(
+        h=contact_graph(s.n, FORMATIONS[s.formation]),
+        v=visual_graph(s.n, SIGHT[s.sight]),
+        omega=2 * np.pi / s.movement_period + rng.normal(0, s.spread, s.n),
+        theta0=rng.uniform(-np.pi, np.pi, s.n),
+        kh=s.kh,
+        kv=s.kv if s.sight != "Nobody" else 0.0,
+        force=s.force,
+        music=Music(kind=STYLES[s.style], period=s.period, pattern=s.pattern, **accents),
+        duration=s.duration,
+        dt=0.05,
+        budget="edge" if s.budget == "Each link" else "total",
+        kick=Kick(float(s.kick_time), int(s.kick_dancer) - 1, s.kick_amplitude) if s.kick else None,
     )
 
-dark = appearance == "Midnight"
-bg, panel, text, muted, border = (
-    ("#0b141c", "#111f2a", "#e5eeef", "#97aab5", "#253642")
+
+with st.sidebar:
+    st.markdown('<div class="wordmark">Folk Dance<br>Synchronization Lab</div>', True)
+    page = st.radio("Pages", PAGES, label_visibility="collapsed")
+    appearance = st.radio("Appearance", ["Light", "Dark"], horizontal=True)
+    if page in (FLOOR, MUSIC, STEP, PREDICT):
+        st.divider()
+        st.markdown("**Your dance**")
+        settings()
+
+dark = appearance == "Dark"
+bg, panel, text, muted, border, link = (
+    ("#0b141c", "#111f2a", "#e5eeef", "#a5b6c0", "#2b3d4a", "#2ed0bd")
     if dark
-    else ("#f5f5ef", "#ffffff", "#182d36", "#526774", "#dbe3df")
+    else ("#faf8f3", "#ffffff", "#182d36", "#4c606b", "#dbe0db", "#0b7a6f")
 )
 st.markdown(
     f"""
@@ -190,17 +257,14 @@ st.markdown(
 [data-testid="stHeader"] {{background:transparent;}}
 .block-container {{padding-top:2.4rem;max-width:1480px;padding-bottom:3rem;}}
 h1,h2,h3,p,label,[data-testid="stMetricValue"],[data-testid="stMetricLabel"] {{color:{text};}}
-h1 {{font-size:2.85rem!important;letter-spacing:-.06em;line-height:1.08!important;}}
-h2 {{font-size:1.45rem!important;letter-spacing:-.035em;}}
+h1 {{font-size:2.1rem!important;letter-spacing:-.02em;line-height:1.2!important;}}
+h2 {{font-size:1.4rem!important;letter-spacing:-.01em;}}
 h3 {{font-size:1.05rem!important;}}
-.wordmark {{font-size:1.2rem;font-weight:750;letter-spacing:.12em;color:{text};
-margin-bottom:1.7rem;}}
-.wordmark span {{font-size:.61rem;color:#15bbaa;letter-spacing:.19em;}}
-.eyebrow {{font-size:.69rem;font-weight:700;letter-spacing:.22em;color:#16b8a6;
-margin-bottom:.7rem;}}
-.lede {{font-size:1.06rem;color:{muted};max-width:790px;line-height:1.7;}}
-.tag {{display:inline-block;padding:5px 10px;border:1px solid {border};border-radius:20px;
-font-size:.7rem;letter-spacing:.04em;color:{muted};margin-right:7px;}}
+.wordmark {{font-size:1.15rem;font-weight:700;line-height:1.35;color:{text};margin-bottom:1.2rem;}}
+.lede {{font-size:1.12rem;color:{muted};max-width:760px;line-height:1.65;}}
+[data-testid="stMarkdownContainer"] li {{color:{text};}}
+[data-testid="stMarkdownContainer"] :is(p,li) {{max-width:820px;line-height:1.65;}}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {{line-height:1.4;}}
 [data-testid="stMetric"] {{background:{panel};border:1px solid {border};border-radius:12px;
 padding:17px 21px;}}
 [data-testid="stMetricValue"] {{font-size:1.8rem;font-weight:600;}}
@@ -220,339 +284,383 @@ background:{panel}!important;color:{text}!important;}}
 [data-testid="stDownloadButton"] button {{background:{panel};color:{text};}}
 [data-testid="stSidebar"] [data-baseweb="select"] * {{color:{text};}}
 [data-testid="stBaseButton-secondary"] {{background:{panel};color:{text};}}
+[data-testid="stBaseButton-primary"] p {{color:#ffffff;}}
+.footer a {{color:{link};}}
 .note {{border-left:2px solid #16b8a6;padding:8px 16px;color:{muted};
 font-size:.88rem;line-height:1.6;}}
 .footer {{border-top:1px solid {border};padding-top:18px;margin-top:35px;color:{muted};
-font-size:.76rem;letter-spacing:.03em;}}
+font-size:.8rem;}}
 </style>""",
     unsafe_allow_html=True,
 )
 
-if submitted or "result" not in st.session_state:
+if page in (FLOOR, MUSIC, STEP, PREDICT):
     try:
-        rng = np.random.default_rng(int(seed))
-        music_kind = {
-            "Phase-difference entrainment": "entrainment",
-            "Structured accents": "accent",
-            "Unforced": "none",
-        }[family]
-        config = Simulation(
-            h=contact_graph(n, kind),
-            v=visual_graph(n, visual),
-            omega=2 * np.pi / movement_period + rng.normal(0, spread, n),
-            theta0=rng.uniform(-1.7, 1.7, n),
-            kh=kh,
-            kv=kv,
-            force=force,
-            music=Music(
-                kind=music_kind,
-                period=period,
-                pattern=pattern,
-                width=width,
-                strengths=(s1, s2, s3, s4),
-                normalize=normalize,
-            ),
-            duration=duration,
-            dt=0.05,
-            budget="edge" if budget_label.startswith("Fixed edge") else "total",
-            kick=Kick(duration * kick_time, int(kick_dancer) - 1, kick_amplitude)
-            if kick_enabled
-            else None,
-        )
-        with st.spinner("Integrating movement phases…"):
-            st.session_state.result = run_cached(config)
-        st.session_state.run_seed = int(seed)
+        with st.spinner("Computing the dance…"):
+            result = st.session_state.result = run_cached(build_config())
     except (ValueError, RuntimeError) as exc:
         st.error(str(exc))
-        if "result" not in st.session_state:
-            st.stop()
+        st.stop()
+    c, t, theta = result.config, result.t, result.theta
+    r = order_parameter(theta)
 
-result = st.session_state.result
-c, t, theta = result.config, result.t, result.theta
-r = order_parameter(theta)
-active_n = len(c.h)
-
-st.markdown(
-    '<div class="eyebrow">COMPUTATIONAL MOVEMENT / INTERACTIVE RESEARCH</div>',
-    unsafe_allow_html=True,
-)
-headings = {
-    PAGES[0]: (
-        "The mathematics of<br>moving together.",
-        "Explore how touch, sight, and a shared rhythm bring a group into synchrony. "
-        "A small mathematical world. Every movement computed.",
-    ),
-    PAGES[1]: (
-        "One rhythm.<br>Many responses.",
-        "Separate musical-cycle entrainment from structured accent forcing, "
-        "and inspect what locking means in a finite observation window.",
-    ),
-    PAGES[2]: (
-        "Look beneath<br>the collective motion.",
-        "Measure coherence, winding, recovery, and the local geometry of stability.",
-    ),
-    PAGES[3]: (
-        "Change the network.<br>Keep the comparison fair.",
-        "Compare paths, cycles, and pairs with identical initial conditions and "
-        "explicit coupling budgets.",
-    ),
-    PAGES[4]: (
-        "Predict with care.<br>Explain with mathematics.",
-        "Test autonomous forecasts against simple baselines. Understand the "
-        "assumptions behind every equation and every claim.",
-    ),
-}
-st.markdown(
-    f"<h1>{headings[page][0]}</h1><p class='lede'>{headings[page][1]}</p>", unsafe_allow_html=True
-)
-st.markdown(
-    f"<span class='tag'>{active_n} DANCERS</span><span class='tag'>"
-    f"{c.music.kind.upper()}</span><span class='tag'>"
-    f"{c.duration:g} s · SEED {st.session_state.run_seed}</span>",
-    unsafe_allow_html=True,
-)
-st.write("")
-
-if page == PAGES[0]:
-    cols = st.columns(4)
-    cols[0].metric("Final global coherence", f"{r[-1]:.3f}")
-    neighbor = neighbor_coherence(theta, c.h)
-    cols[1].metric("Final contact coherence", f"{neighbor[-1]:.3f}")
-    cols[2].metric("Contact / visual edges", f"{int(c.h.sum() / 2)} / {int(c.v.sum() / 2)}")
-    cols[3].metric("Musical cycle", f"{c.music.period:.2f} s")
-    st.write("")
-    st.subheader("The dance floor")
-    st.caption(
-        "Color and clock-hand direction encode computed movement phase. Solid gold: "
-        "contact. Dotted violet: visual links. Play or scrub the shared timeline below."
+if page == START:
+    heading(
+        "How do dancers fall into step without a leader?",
+        "In a folk dance circle, each dancer holds hands with only two others. Still, the whole "
+        "circle can end up moving as one. This small simulation lets you see and hear how that "
+        "happens, and when it doesn't.",
     )
-    fig = playback_figure(result)
-    fig.update_layout(
-        template="plotly_dark" if dark else "plotly_white",
-        paper_bgcolor=bg,
-        plot_bgcolor=bg,
-        font_color=muted,
-        legend_font_color=text,
-    )
-    fig.layout.updatemenus[0].bgcolor = panel
-    fig.layout.updatemenus[0].bordercolor = border
-    components.html(
-        playback_html(fig),
-        height=630,
+    st.markdown("Pick a scene and press **Play**. Turn your sound on if you can.")
+    titles = [s.title for s in SCENES]
+    scene = SCENES[titles.index(st.radio("Scene", titles, label_visibility="collapsed"))]
+    st.markdown(scene.setup)
+    result = run_cached(scene_config(scene))
+    play(result)
+    st.markdown(f"**What happens:** {scene.notice}")
+    if scene.music:
+        st.caption(
+            "The tune was made up for this app. It is not real folk or Balkan music. You can "
+            f"find links to the real thing under “{MUSIC}”."
+        )
+    with st.expander("How to read the picture"):
+        st.markdown(
+            "- **Every dancer repeats one simple movement:** a hop that ends in a stamp. Each "
+            "dancer's stamp has its own pitch.\n"
+            "- **The dots** show when each dancer stamps, one row per dancer. Scattered dots mean "
+            "they are out of step. Dots lined up in columns mean they stamp together.\n"
+            "- **The percentage** is 100% when everyone is at exactly the same point of the "
+            "movement, and near 0% when they are spread evenly around it.\n"
+            "- **The gold lines** are held hands."
+        )
+    st.header("Where the idea came from")
+    st.markdown(
+        "I started folk dancing in the spring of 2024. We do dances from Bulgaria, Turkey, "
+        "Romania, Hungary and other countries, and in many of them we hold hands, link pinkies "
+        "or even hold each other's belts. Every year, new members join who don't know the dances "
+        "yet, and they tend to copy a senior dancer next to them."
     )
     st.markdown(
-        '<div class="note">An abstract phase model inspired by group formations. '
-        "The radial sway is a phase glyph, not validated choreography or biomechanics. "
-        "Playback subsamples the solver output; exports retain every sample.</div>",
+        "That reminded me of the Kuramoto model, in which many oscillators, each with its own "
+        "rhythm, pull on one another. At the time I was doing my master's under Prof. Hayato "
+        "Chiba, who [proved the Kuramoto conjecture](https://doi.org/10.1017/etds.2013.68): "
+        "Kuramoto's prediction of how synchrony appears in a group of infinitely many "
+        "oscillators as the pull between them grows. This app is my way of putting the two "
+        "together."
+    )
+    st.markdown("*Sim Jia Hui*")
+    st.header("Why is this interesting?")
+    st.markdown(
+        "**Agreeing with your neighbours is not the same as agreeing as a group.** In scene 4, "
+        "every dancer is fairly close to the two people beside them, yet the circle as a whole "
+        "never comes together. When 300 simulated circles started at random, 54 of them, "
+        "about one in six, ended up stuck like this. With shared music, none did. An open line "
+        "cannot get stuck in this way, because the wave needs a closed loop to travel around."
+    )
+    st.markdown(
+        "**Dance makes an abstract question easy to picture.** How do many separate rhythms "
+        "become one? The same kind of equation is used to study electric power networks, "
+        "coordinated vehicles and synchronized clocks. A dance circle has the same ingredients: "
+        "who is connected to whom, how strongly, and whether there is a shared signal."
+    )
+    st.markdown(
+        "**The same questions have been asked of real dancers.** Researchers recorded 13 folk "
+        "dancers in a circle, with a leader in the centre, and took away touch, "
+        "sight or music in turn. Each loss made the group less synchronized. This model has "
+        "the same three ingredients, so it offers a simple place to think about what each one "
+        "does."
+    )
+    st.markdown(
+        '<div class="note">This is a simplified model, not a recording or a prediction of real '
+        "people. Here, dancers who hold hands affect each other equally, whereas a "
+        "newcomer copying a senior dancer is more one-sided. Whether real circles get "
+        "stuck in waves is a question it raises, not one it answers, although waves like these "
+        "have been seen among violinists linked in a ring who heard each other with a delay. "
+        "The waves themselves are well known to mathematicians. Sources are under "
+        "<b>The maths, step by step</b>.</div>",
         unsafe_allow_html=True,
     )
-    with st.expander("Inspect an exact simulation sample"):
-        index = st.slider("Simulation sample", 0, len(t) - 1, 0)
-        render(floor_figure(result, index), "snapshot")
-        table(
-            {"dancer": np.arange(1, active_n + 1), "unwrapped phase · rad": theta[index]},
-        )
-    st.subheader("Take the experiment with you")
-    downloads = st.columns(3)
-    downloads[0].download_button(
-        "↓ Trajectory CSV",
-        export_csv(result),
-        "trajectory.csv",
-        "text/csv",
-        on_click="ignore",
-        use_container_width=True,
-    )
-    downloads[1].download_button(
-        "↓ Complete run JSON",
-        export_json(result),
-        "simulation.json",
-        "application/json",
-        on_click="ignore",
-        use_container_width=True,
-    )
-    downloads[2].download_button(
-        "↓ Complete run NPZ",
-        export_npz(result),
-        "simulation.npz",
-        "application/octet-stream",
-        on_click="ignore",
-        use_container_width=True,
-    )
-    st.caption(
-        "JSON and NPZ contain graphs, solver settings, phases, and all model inputs for "
-        "re-simulation. CSV contains trajectory data only; download JSON alongside it."
+    st.header("Where to go next")
+    st.markdown(
+        f"- **{JOIN}:** become one of the dancers yourself.\n"
+        f"- **{FLOOR}:** choose the dancers, formation and music yourself.\n"
+        f"- **{COMPARE}:** see which formation gets into step best.\n"
+        f"- **{MATHS}:** build up the equation from a single dancer."
     )
 
-elif page == PAGES[1]:
+elif page == JOIN:
+    heading(
+        "Join the circle",
+        "You are one of eight dancers. The other seven are simulated and respond to you as you "
+        "tap. Can you get into step with them? Can you get them to follow you?",
+    )
+    components.html(circle_html(theme()), height=700, scrolling=True)
+    st.subheader("Things to try")
+    st.markdown(
+        "1. **Join in.** Watch and listen first, then tap each time the others stamp.\n"
+        "2. **Lead them.** Once you are together, slowly speed up or slow down. The others can "
+        "only feel you through your two neighbours, yet the whole circle may follow.\n"
+        "3. **Lose them.** Go much faster. At some point they can no longer keep up. If your "
+        "hands get tired, let the computer tap for you.\n"
+        "4. **Compete with the music.** Turn the music on and try to lead again.\n"
+        "5. **Break a wave.** Sometimes the circle gets stuck in a wave, as in scene 4 on the "
+        "start page. Stop tapping for a while. This lets go of your neighbours' hands and "
+        "turns the circle into a line, which cannot hold a wave."
+    )
+    st.caption("Your taps stay in your browser. Nothing is recorded or sent.")
+    st.subheader("How fast can you lead them?")
+    st.markdown(
+        "There is an exact limit. Suppose the other dancers share the same natural pace, "
+        "$\\omega$, and you keep a steady pace, $\\Omega$, whatever they do. In a circle of $N$ "
+        "dancers without music, they can follow you when"
+    )
+    st.latex(r"|\Omega-\omega|<\frac{2K}{N-1}")
+    st.markdown(
+        "**Why?** To change pace, every dancer needs a pull from their neighbours, and all of it "
+        "has to come from you. You have two hands, and each can pull with strength at most $K$. "
+        "That total, $2K$, is shared among $N-1$ dancers. So the more dancers there are, the "
+        "more gently you have to lead."
+    )
+    with st.expander("Proof"):
+        st.markdown(
+            "Number the others $1,\\dots,m$ with $m=N-1$, and let "
+            "$\\theta_0=\\theta_{m+1}$ be you. Write $g_i=K\\sin(\\theta_{i+1}-\\theta_i)$ for "
+            "$i=0,\\dots,m$. If everyone keeps your pace, then "
+            "$\\Omega-\\omega=g_i-g_{i-1}$ for each $i=1,\\dots,m$. Adding these up gives "
+            "$m(\\Omega-\\omega)=g_m-g_0$. Since $|g_i|\\le K$, this requires "
+            "$|\\Omega-\\omega|\\le 2K/m$.\n\n"
+            "Conversely, if $|\\Omega-\\omega|<2K/m$, take $g_i=(i-m/2)(\\Omega-\\omega)$ and gaps "
+            "$\\arcsin(g_i/K)$. These are antisymmetric, so they add up to zero around the "
+            "circle, as they must. Every gap is smaller than a quarter of a cycle, so the "
+            "linearization is minus a graph Laplacian with positive weights and one dancer (you) "
+            "held fixed. All its eigenvalues are negative, so the state is stable.\n\n"
+            "The result is local: from some starting positions, the circle can settle into a wave "
+            "instead. Oscillators driven by one leader, or *pacemaker*, on rings and chains were "
+            "studied by Radicchi and Meyer-Ortmanns (2006); see the sources under "
+            f"**{MATHS}**."
+        )
+
+elif page == FLOOR:
+    heading(
+        "Make your own dance",
+        "Change the settings on the left, then press Play. The dance is recalculated each time.",
+    )
+    play(result)
+    late = float(r[t >= c.duration * 0.8].mean())
+    verdict = (
+        "the group is in step"
+        if late > 0.9
+        else "the group is partly in step"
+        if late > 0.5
+        else "the group is not in step"
+    )
+    st.markdown(f"**By the end, {verdict}** ({late:.0%} on average over the last fifth).")
+    st.markdown(
+        "**Things to try**\n"
+        "- Set *Pull through held hands* to 0, then raise it slowly. When do the stamps merge?\n"
+        "- Choose *Holding hands, no music* and try several numbers under *More settings → "
+        "Random start*. Can you find a circle that gets stuck?\n"
+        "- Turn the circle into separate pairs. Each pair agrees, but does the group?"
+    )
+    with st.expander("Download this dance"):
+        downloads = st.columns(3)
+        for column, label, data, filename, mime in zip(
+            downloads,
+            ["Trajectory CSV", "Complete run JSON", "Complete run NPZ"],
+            [export_csv(result), export_json(result), export_npz(result)],
+            ["trajectory.csv", "simulation.json", "simulation.npz"],
+            ["text/csv", "application/json", "application/octet-stream"],
+            strict=True,
+        ):
+            column.download_button(
+                label, data, filename, mime, on_click="ignore", use_container_width=True
+            )
+        st.caption(
+            "CSV holds the position of each dancer over time. JSON and NPZ also hold every "
+            "setting, so the dance can be recomputed exactly."
+        )
+
+elif page == MUSIC:
+    heading(
+        "Following the music",
+        "Music gives everyone the same signal. Do the dancers lock on to it, and do they land "
+        "on the beat or slightly off it?",
+    )
+    play(result)
     m = c.music
-    left, right = st.columns([1.65, 1])
-    with left:
-        st.subheader("The musical signal")
-        signal = m.envelope(t)
-        render(
-            series(
-                t,
-                {
-                    "Accent envelope g(t)": signal,
-                    "Cycle reference sin φₘ(t)": np.sin(m.phase(t)),
-                    "Active dancer 1 drive D₁(t)": m.drive(t, theta[:, 0]),
-                },
-                "Signal amplitude",
-            )
-        )
-        if m.kind != "accent":
-            st.caption(
-                "The accent envelope is an illustrative comparison here. The active "
-                "simulation uses "
-                + ("sin(φₘ − θᵢ)." if m.kind == "entrainment" else "no musical drive.")
-            )
-        pulse_count = sum(PATTERNS[m.pattern])
-        st.caption(
-            f"Accent grouping: {m.pattern}. One musical cycle = {pulse_count} equal units. "
-            "Movement phase θ is separate from cycle phase φₘ and pulse phase "
-            f"{pulse_count}φₘ. Equal cycle periods do not mean equal pulse rates across "
-            "the four-unit regular and seven-unit patterns."
-        )
-    with right:
-        st.subheader("Two distinct models")
-        st.latex(r"D_i=\sin(\phi_m(t)-\theta_i)")
-        st.caption("Phase-difference entrainment: continuous attraction to musical cycle phase.")
-        st.latex(r"D_i=g(t)\,Z(\theta_i),\quad Z=-\sin\theta_i")
-        st.caption(
-            "Structured accents: smooth periodic envelope multiplied by a chosen phase "
-            "response curve. This is a modeling assumption."
-        )
-        st.metric("Envelope RMS before scaling", f"{m.rms:.3f}")
-        st.caption(
-            "RMS normalization fixes ∫g²dt/T=1. It does not fix the state-dependent "
-            "energy of gZ or make the two forcing families energy-equivalent."
-        )
-    st.subheader("Finite-window 1:1 entrainment diagnostics")
     if m.kind == "none":
-        st.info("This run is unforced. The musical reference below is hypothetical.")
-    d = entrainment(t, theta, m)
-    table(
-        {
-            "dancer": np.arange(1, active_n + 1),
-            "cycle PLV": d["plv"],
-            "frequency mismatch · rad/s": d["frequency_error"],
-            "tail slip count": [s["total"] for s in d["slips"]],
-        }
-    )
-    st.caption(
-        "Last 30% of the run. PLV measures lag concentration; frequency mismatch is "
-        "a least-squares slope of unwrapped θ−φₘ. Neither alone proves asymptotic "
-        "locking. Other p:q relations are not tested."
-    )
-    render(
-        series(
-            t,
-            {
-                f"Dancer {i + 1} − musical cycle": theta[:, i] - m.phase(t)
-                for i in range(min(active_n, 4))
-            },
-            "Unwrapped cycle lag · rad",
+        st.info("There is no music in this dance. Choose a music style on the left.")
+    else:
+        d = entrainment(t, theta, m)
+        locked = (d["plv"] > 0.99) & (np.abs(d["frequency_error"]) < 0.02)
+        lag = np.angle(np.mean(np.exp(1j * d["lag"]), axis=0)) * m.period / (2 * np.pi)
+        st.markdown(
+            f"**{int(locked.sum())} of {len(locked)} dancers are following the music** over the "
+            "last 30% of the dance."
         )
-    )
-
-elif page == PAGES[2]:
-    st.subheader("Coherence across scales")
-    render(
-        series(
-            t, {"Global R": r, "Contact mean cos Δ": neighbor_coherence(theta, c.h)}, "Coherence"
-        )
-    )
-    a, b = st.columns(2)
-    i = a.selectbox("First dancer", list(range(1, active_n + 1)), index=0) - 1
-    j = b.selectbox("Second dancer", list(range(1, active_n + 1)), index=1) - 1
-    delta = pair_difference(theta, i, j)
-    render(
-        series(
-            t,
-            {"Unwrapped Δ": delta, "Wrapped Δ": pair_difference(theta, i, j, True)},
-            "θⱼ − θᵢ · rad",
-        )
-    )
-    st.metric("Accepted phase-slip transitions", phase_slips(delta)["total"])
-    st.caption(
-        "Winding cells are centered at 2πk. A crossing is accepted 0.15 rad past "
-        "an odd-π boundary; returns count again. Imposed kicks can count as crossings. "
-        "Between-sample slips may be missed. Wrapped differences lie in [−π, π)."
-    )
-    left, right = st.columns(2)
-    with left:
-        st.subheader("Graph geometry")
-        effective = coupling_matrix(c.h, c.v, c.kh, c.kv, c.budget)
-        vals = np.linalg.eigvalsh(laplacian(effective))
-        st.metric("Effective algebraic connectivity λ₂", f"{vals[1]:.4f} s⁻¹")
+        st.subheader("Early or late?")
+        colors = [(TEAL if ok else "#a9b4ba") for ok in locked]
+        fig = go.Figure(go.Bar(x=np.arange(1, len(lag) + 1), y=lag * 1000, marker_color=colors))
         render(
-            style(
-                go.Figure(go.Bar(x=np.arange(active_n), y=vals, marker_color=TEAL))
-            ).update_layout(xaxis_title="Mode", yaxis_title="Eigenvalue · s⁻¹")
+            style(fig, 300).update_layout(
+                xaxis_title="Dancer", yaxis_title="Ahead of the beat · ms"
+            )
         )
-        with st.expander("Unweighted channel spectra"):
-            st.write({"contact": spectrum(c.h).tolist(), "visual": spectrum(c.v).tolist()})
-    with right:
-        st.subheader("Independent local stability check")
-        exp = eigenmode_experiment(n=active_n)
+        st.markdown(
+            "Below zero means the dancer stamps after the first beat of the cycle; above zero, "
+            "before it. Dancers whose natural pace is slower than the music settle slightly late, "
+            "and faster ones slightly early. They still keep the same tempo as the music. Grey "
+            "bars are dancers who are not following it."
+        )
+        st.subheader("What the music does in the model")
+        if m.kind == "entrainment":
+            st.markdown(
+                "**Steady pull:** at every moment, each dancer is drawn towards the current point "
+                "of the musical cycle. The accents you hear come from the beat grouping, but in "
+                "this style they do not affect the dancers. Choose *Accented beats* to let them."
+            )
+        else:
+            one = np.linspace(0, m.period, 400)
+            render(
+                style(
+                    go.Figure(go.Scatter(x=one, y=m.envelope(one), line_color=GOLD)), 260
+                ).update_layout(xaxis_title="Time within one cycle · s", yaxis_title="Strength")
+            )
+            st.markdown(
+                f"**Accented beats:** the music pulls only around its accents, grouped "
+                f"{m.pattern}. Each accent draws dancers towards their stamp. With several "
+                "accents per cycle, the pulls can compete, so dancers may lock on less firmly."
+            )
+    # Shown whether or not this dance has music.
+    st.subheader("Hear the real thing")
+    st.markdown(
+        "The tune in this app was made up by computer to follow the model. It is **not** real "
+        "folk or Balkan music. In many real dances, the beats come in uneven groups of 2 and 3, "
+        "which dancers feel as quick and slow steps:"
+    )
+    st.markdown(
+        "- **Abdala** (Bulgaria), 9 beats, 2+2+2+3: "
+        "[watch the dance](https://www.youtube.com/watch?v=I4efhvr4Fqg)\n"
+        "- **Makedonsko horo** (Bulgaria), 7 beats, 3+2+2: "
+        "[watch the dance](https://www.youtube.com/watch?v=wv8o_x9njBE). You can choose this "
+        "beat grouping in the app.\n"
+        "- **Karşılama** (Turkey), 9 beats, 2+2+2+3: "
+        "[listen to the music](https://www.youtube.com/watch?v=-XKjjcBBbAE)\n"
+        "- **Gankino horo**, a kind of kopanitsa (Bulgaria), 11 beats, 2+2+3+2+2: "
+        "[listen to the music](https://www.youtube.com/watch?v=ftFDlml_zp4), played fast and then "
+        "slowly"
+    )
+    if m.kind != "none":
+        with st.expander("Exact measurements"):
+            table(
+                {
+                    "dancer": np.arange(1, len(lag) + 1),
+                    "phase locking (0–1)": d["plv"],
+                    "pace difference · rad/s": d["frequency_error"],
+                    "full turns gained or lost": [s["total"] for s in d["slips"]],
+                }
+            )
+            st.caption(
+                "Measured over the last 30% of the run, comparing one movement cycle with one "
+                "musical cycle. A dancer counts as following when phase locking exceeds 0.99 and "
+                "the pace difference is below 0.02 rad/s. A short run cannot prove permanent "
+                "locking."
+            )
+
+elif page == STEP:
+    heading(
+        "Staying in step",
+        "A closer look at your dance: the whole group, two chosen dancers, and what happens "
+        "after a stumble.",
+    )
+    st.subheader("The whole group, and neighbours only")
+    render(
+        series(t, {"Whole group": r, "Dancers holding hands": neighbor_coherence(theta, c.h)}, "")
+    )
+    st.markdown(
+        "1 means perfectly in step. When the hand-holding line is high but the group line stays "
+        "low, neighbours agree and the group does not."
+    )
+    st.subheader("Two dancers")
+    a, b = st.columns(2)
+    i = a.selectbox("First dancer", range(1, c.h.shape[0] + 1), index=0) - 1
+    j = b.selectbox("Second dancer", range(1, c.h.shape[0] + 1), index=1) - 1
+    delta = pair_difference(theta, i, j)
+    render(series(t, {f"Dancer {j + 1} ahead of dancer {i + 1}": delta / (2 * np.pi)}, "Cycles"))
+    st.markdown(
+        "A flat line means the two keep a constant distance in the movement. A steady slope means "
+        f"one keeps overtaking the other. In this dance, that happened "
+        f"**{phase_slips(delta)['total']}** times."
+    )
+    st.subheader("Recovering from a stumble")
+    if c.kick is None:
+        st.info("Tick “Make someone stumble” on the left to see how the group recovers.")
+    else:
+        rt, error, recovered = perturbation_comparison(c)
+        render(series(rt, {"Disturbance": error}, "Radians", cursor=c.kick.time))
+        st.markdown(
+            f"**The group recovered in {recovered:.1f} s.**"
+            if recovered is not None
+            else "**The group did not recover before the dance ended.**"
+        )
+        st.caption(
+            "Compared with the same dance without the stumble, ignoring a shift shared by "
+            "everyone. Recovered means below 0.1 rad for at least 2 s."
+        )
+    with st.expander("For mathematicians: how the network sets the speed"):
+        vals = np.linalg.eigvalsh(laplacian(coupling_matrix(c.h, c.v, c.kh, c.kv, c.budget)))
+        exp = eigenmode_experiment(n=c.h.shape[0])
+        st.markdown(
+            "Near synchrony, with equal natural paces and no music, small differences obey "
+            "$\\dot\\eta=-L\\eta$, where $L$ is the weighted graph Laplacian. Each eigenmode fades "
+            f"as $e^{{-\\lambda_k t}}$. For your network, the slowest rate is $\\lambda_2=$ "
+            f"{max(0.0, vals[1]):.3f} per second."
+        )
         render(
             series(
                 exp["t"],
-                {"Nonlinear simulation": exp["observed"], "Linear prediction": exp["predicted"]},
-                "Eigenmode amplitude",
+                {"Full simulation": exp["observed"], "Linear theory": exp["predicted"]},
+                "Size of a small disturbance",
             )
         )
         st.caption(
-            f"Separate unforced identical-frequency cycle experiment: amplitude 0.02 rad, "
-            f"edge K=0.8. λ={exp['rate']:.4f} s⁻¹; maximum amplitude discrepancy "
-            f"{exp['max_absolute_error']:.2e}. η′=−Lη applies locally near synchrony, "
-            "with symmetric positive couplings. A common phase shift remains neutral."
-        )
-    st.subheader("Perturbation recovery")
-    if c.kick is None:
-        st.info("Enable a phase kick in the sidebar and run to compare against a matched control.")
-    else:
-        rt, error, recovered = perturbation_comparison(c)
-        render(
-            series(rt, {"Relative-phase RMS vs control": error}, "Error · rad", cursor=c.kick.time)
-        )
-        st.write(
-            "Recovery: "
-            + (
-                f"{recovered:.2f} s after kick"
-                if recovered is not None
-                else "not observed within this recording"
-            )
-        )
-        st.caption(
-            "Compare to a no-kick run, remove the circular common phase displacement, "
-            "then require RMS ≤0.1 rad for 2 s. Control values at the extra kick sample "
-            "are linearly interpolated. This measures relative-phase recovery, "
-            "not absolute alignment to music."
+            f"A separate check on a circle with K = 0.8: the largest difference between theory "
+            f"and simulation is {exp['max_absolute_error']:.1e} rad."
         )
 
-elif page == PAGES[3]:
-    st.subheader("Matched network comparison")
-    st.write(
-        "Each seed draws new frequencies and initial phases, reused across all formations "
-        "and coupling values. The same comparison is repeated over many seeds, because one "
-        "random draw can reverse the ranking. These independent experiments are unforced and "
-        "have no visual links, so contact topology is the only network variable."
+elif page == COMPARE:
+    heading(
+        "Lines, circles and pairs",
+        "Which formation gets into step best? Every formation gets the same dancers and the same "
+        "starting positions, without music. Because luck matters, we repeat it many times.",
     )
-    convention = st.radio("Experiment coupling budget", ["edge", "total"], horizontal=True)
-    st.caption(
-        "edge: each edge has weight K. total: the sum of undirected edge weights equals "
-        "K for each nonempty channel. These answer different questions."
+    left, right = st.columns(2)
+    count = left.slider("Number of dancers", 4, 24, 8, step=2, key="compare_n")
+    seeds = right.slider("Number of random groups", 5, 20, 10, 5)
+    budget = st.radio(
+        "What should be equal?",
+        ["Strength of each link", "Total strength of all links"],
+        horizontal=True,
+        help="A circle has one more link than an open line. Equal strength per link therefore "
+        "gives the circle slightly more in total.",
     )
-    seeds = st.slider("Random seeds", 5, 20, 10, 5)
-    if st.button("Run reproducible sweep", type="primary"):
-        with st.spinner(f"Running nine matched experiments for {seeds} seeds…"):
-            st.session_state.sweep_rows = sweep_cached(active_n, convention, seeds, 18)
+    if st.button("Compare formations", type="primary"):
+        convention = "edge" if budget.startswith("Strength") else "total"
+        with st.spinner("Dancing…"):
+            st.session_state.sweep_rows = sweep_cached(count, convention, seeds, 18)
+            st.session_state.sweep_label = (
+                f"{count} dancers, {seeds} random groups, {budget.lower()}"
+            )
     if "sweep_rows" in st.session_state:
         rows = st.session_state.sweep_rows
+        labels = {value: name for name, value in FORMATIONS.items()}
         fig = go.Figure()
-        # Small horizontal offsets keep the seed ranges of the formations apart.
-        for graph, offset in (("path", -0.02), ("cycle", 0), ("pairs", 0.02)):
+        # Small horizontal offsets keep the ranges of the formations apart.
+        for graph, offset, color in (
+            ("path", -0.02, "#7c83e8"),
+            ("cycle", 0, TEAL),
+            ("pairs", 0.02, "#e08a4c"),
+        ):
             selected = [row for row in rows if row["formation"] == graph]
             fig.add_trace(
                 go.Scatter(
@@ -565,152 +673,239 @@ elif page == PAGES[3]:
                         arrayminus=[row["mean_R"] - row["p05_R"] for row in selected],
                     ),
                     mode="lines+markers",
-                    name=graph,
+                    name=labels[graph],
+                    line_color=color,
                 )
             )
         render(
             style(fig).update_layout(
-                xaxis_title="K · s⁻¹", yaxis_title="Tail R · mean, 5–95% of seeds"
+                xaxis_title="Pull between dancers", yaxis_title="In step after 18 s (0–1)"
             )
         )
+        st.caption(
+            f"Shown: {st.session_state.sweep_label}. Points are averages; bars cover the middle "
+            "90% of groups. Points are shifted sideways slightly so the bars do not overlap."
+        )
+        middle = {row["formation"]: row for row in rows if row["coupling"] == 0.8}
+        st.markdown(
+            f"At a pull of 0.8, the circle was better in step than the open line in "
+            f"**{middle['cycle']['seeds_above_path']} of {middle['cycle']['seeds']}** groups."
+        )
+        with st.expander("All numbers"):
+            table(
+                {
+                    "formation": [labels[row["formation"]] for row in rows],
+                    "pull": [row["coupling"] for row in rows],
+                    "average": [row["mean_R"] for row in rows],
+                    "5th percentile": [row["p05_R"] for row in rows],
+                    "95th percentile": [row["p95_R"] for row in rows],
+                }
+            )
+            st.download_button(
+                "Comparison JSON", json.dumps(rows, indent=2), "sweep.json", "application/json"
+            )
+    st.subheader("How to think about it")
+    st.markdown(
+        "- **Circle:** news of a change can travel both ways round, so differences even out "
+        "faster.\n"
+        "- **Open line:** the two ends are far apart and only linked through everyone between "
+        "them.\n"
+        "- **Separate pairs:** partners agree with each other, but nothing connects one pair to "
+        "the next.\n\n"
+        "Here the dancers start less than a third of a cycle apart. If they start anywhere at "
+        "all, a circle can also get stuck in a wave, as in scene 4 on the start page. So the "
+        "circle is usually quicker, but not always safer."
+    )
+
+elif page == PREDICT:
+    heading(
+        "Predicting the dance",
+        "Suppose you watch the first 80% of a dance. Could you say where dancer 1 will be for "
+        "the rest of it?",
+    )
+    st.markdown(
+        "Four methods try. Each sees the same first part of your dance, then has to continue alone."
+    )
+    st.markdown(
+        "- **Freeze** assumes nothing changes. It is the least we should expect to beat.\n"
+        "- **Linear model** learns a simple rule for getting from one moment to the next.\n"
+        "- **Small neural network** (an *echo state network*) also keeps a memory of the past.\n"
+        "- **Keep the beat** is told the tempo of the music and simply continues."
+    )
+    # A uniform grid; the extra sample at a stumble is not a regular time step.
+    ft = np.linspace(0, c.duration, int(c.duration / 0.2) + 1)
+    sampled = np.column_stack([np.interp(ft, t, x) for x in theta.T])
+    step = c.music.omega * (ft[1] - ft[0]) if c.music.kind != "none" else None
+    try:
+        f = st.session_state.forecast = forecast_cached(sampled, step)
+    except (ValueError, RuntimeError) as exc:
+        st.warning(f"One of the methods failed on this dance: {exc}")
+        st.stop()
+    rest = ft[f["test_start"] :]
+    traces = {"What really happens": f["actual"][:, 0]}
+    traces |= {NAMES[k]: v[:, 0] for k, v in f["predictions"].items()}
+    fig = series(rest, traces, "Position in the movement")
+    fig.data[0].line = dict(width=6, color="#8b9aa3")
+    for trace, color in zip(fig.data[1:], ["#d2a03f", "#7c83e8", "#e0605f", TEAL], strict=False):
+        trace.line.color = color
+    fig.update_traces(line_shape="spline")
+    render(fig)
+    st.caption(
+        "The curve peaks (+1) each time dancer 1 stamps. A good prediction stays on top of the "
+        "thick grey line."
+    )
+    errors = {NAMES[row["model"]]: row["phase_circular_rmse_rad"] for row in f["scores"]}
+    table(
+        {
+            "method": list(errors),
+            "typical error (% of a cycle)": [f"{e / (2 * np.pi):.1%}" for e in errors.values()],
+        }
+    )
+    st.subheader("What this shows")
+    st.markdown(
+        "Once the dancers are locked to the music, the future is easy: just keep the beat. A "
+        "neural network can look impressive next to *Freeze*, but that is a low bar. In our tests "
+        "over 60 dances that included a stumble, it beat the linear model only about half the "
+        "time, and *Keep the beat* was far more accurate than both. Try a dance "
+        "without music, or one where someone stumbles late."
+    )
+    with st.expander("Technical details"):
         table(
             {
-                "formation": [row["formation"] for row in rows],
-                "K": [row["coupling"] for row in rows],
-                "budget": [row["budget"] for row in rows],
-                "mean R": [row["mean_R"] for row in rows],
-                "5th percentile": [row["p05_R"] for row in rows],
-                "95th percentile": [row["p95_R"] for row in rows],
-                "seeds above path": [
-                    "–"
-                    if row["formation"] == "path"
-                    else f"{row['seeds_above_path']}/{row['seeds']}"
-                    for row in rows
+                "method": [NAMES[row["model"]] for row in f["scores"]],
+                "phase error · rad": [row["phase_circular_rmse_rad"] for row in f["scores"]],
+                "error in R": [row["order_parameter_rmse"] for row in f["scores"]],
+                "phase error in validation · rad": [
+                    row["validation_phase_rmse"] for row in f["scores"]
                 ],
             }
         )
+        st.markdown(
+            "Targets are $\\cos\\theta_1$, $\\sin\\theta_1$ and $R$, sampled every 0.2 s and split "
+            "60/20/20 in time order. Models are refitted on the first 80%, and the last 20% is "
+            "predicted recursively with no further input. Errors are root-mean-square, with phase "
+            "error measured around the circle. The linear model is ridge regression (α = 0.01); "
+            "the echo state network has 64 units, spectral radius 0.85 and leak 0.4. Settings "
+            "were fixed in advance, and the network's score depends on its random initialization."
+        )
+        report = {
+            "scores": f["scores"],
+            "time_s": rest.tolist(),
+            "actual": f["actual"].tolist(),
+            "predictions": {k: v.tolist() for k, v in f["predictions"].items()},
+            "simulation": json.loads(export_json(result)),
+            "protocol": "60/20/20 chronological; fixed hyperparameters; autonomous test",
+        }
         st.download_button(
-            "↓ Sweep JSON", json.dumps(rows, indent=2), "sweep.json", "application/json"
+            "Forecast report JSON", json.dumps(report), "forecast.json", "application/json"
         )
-        st.caption(
-            "Points are means over seeds 0, 1, 2, …; bars span the 5th to 95th percentile of "
-            "seeds. Points are "
-            "offset sideways for legibility. The last column counts seeds in which that "
-            "formation was more coherent than the open path. The table describes the last "
-            "executed sweep; changing "
-            "controls does not silently rerun it. Tail mean = last 30 samples "
-            "at 0.1 s spacing of each 18 s run."
-        )
-    st.subheader("Theoretical comparison of contact graphs")
-    rows = []
-    for graph in ("path", "cycle", "pairs"):
-        h = contact_graph(active_n, graph)
-        for budget in ("edge", "total"):
-            a = coupling_matrix(h, np.zeros_like(h), 1, 0, budget)
-            values = np.linalg.eigvalsh(laplacian(a))
-            rows.append(
-                {
-                    "formation": graph,
-                    "budget": budget,
-                    "edges": int(h.sum() / 2),
-                    "λ₂ at K=1": max(0.0, float(values[1])),
-                    "neutral modes": int(np.sum(abs(values) < 1e-10)),
-                }
-            )
-    table(rows)
-    st.caption(
-        "λ₂ governs the slowest transverse linear relaxation only for connected, "
-        "symmetric, unforced, identical-frequency systems near synchrony. "
-        "Disconnected pairs cannot restore global synchrony by contact alone."
-    )
 
 else:
-    tab1, tab2, tab3 = st.tabs(
-        ["Forecast laboratory", "Mathematical background", "Research & limits"]
+    heading(
+        "The maths, step by step",
+        "The whole model is one equation. Here it is, built up one dancer at a time.",
     )
-    with tab1:
-        st.subheader("Can a model forecast the next movement cycles?")
-        st.write(
-            "Targets: cos θ₁, sin θ₁, and global R. A 60/20/20 chronological split reports "
-            "validation separately, then refits on the first 80% for a held-out test. "
-            "The entire test is an autonomous rollout: no future phases, music, or graph "
-            "inputs. These are within-run forecasts, not generalization to new dancers."
-        )
-        st.caption(
-            "Fixed settings: ridge α=0.01; ESN 64 units, spectral radius 0.85, "
-            "leak 0.4, seed 42. Features standardized on each training history only. "
-            "ESN washout ≤20 samples. No tuning on validation or test data."
-        )
-        if st.button("Evaluate forecasters", type="primary"):
-            try:
-                with st.spinner("Fitting chronological baselines and reservoir…"):
-                    # Uniform observation grid; extra exact-time kick sample is not a timestep.
-                    ft = np.linspace(0, c.duration, int(c.duration / 0.2) + 1)
-                    sampled = np.column_stack(
-                        [np.interp(ft, t, theta[:, i]) for i in range(active_n)]
-                    )
-                    # The tempo baseline only applies when music drives the run.
-                    step = c.music.omega * (ft[1] - ft[0]) if c.music.kind != "none" else None
-                    st.session_state.forecast = forecast_cached(sampled, step)
-                    st.session_state.forecast_t = ft
-                    st.session_state.forecast_config = export_json(result)
-            except (ValueError, RuntimeError) as exc:
-                st.warning(str(exc))
-        if "forecast" in st.session_state:
-            f = st.session_state.forecast
-            table(
-                {
-                    "model": [row["model"] for row in f["scores"]],
-                    "phase error · rad": [row["phase_circular_rmse_rad"] for row in f["scores"]],
-                    "R error": [row["order_parameter_rmse"] for row in f["scores"]],
-                    "R outside 0–1": [row["out_of_range_R_fraction"] for row in f["scores"]],
-                    "validation phase error": [row["validation_phase_rmse"] for row in f["scores"]],
-                }
+    st.header("1. One dancer is a clock hand")
+    st.markdown(
+        "A repeated movement can be drawn as a hand going round a clock. We only track **where in "
+        "the movement** the dancer is, written $\\theta$ (theta), and how fast they go round when "
+        "left alone, $\\omega$ (omega). The dancer stamps each time the hand passes the start."
+    )
+    st.latex(r"\text{speed of the hand}=\dot\theta=\omega")
+    st.header("2. Two dancers adjust to each other")
+    st.markdown(
+        "If your partner is a little ahead, you speed up; if they are behind, you slow down. The "
+        "sine function does exactly this: it is positive when the other is ahead, negative when "
+        "they are behind, and zero when you match. $K$ is how strongly you respond."
+    )
+    st.latex(r"\dot\theta_{\text{you}}=\omega+K\,\sin(\theta_{\text{partner}}-\theta_{\text{you}})")
+    a, b = st.columns(2)
+    k = a.slider("How strongly they respond, K", 0.0, 2.0, 0.5, 0.1)
+    apart = b.slider("How far apart they start (% of a cycle)", 5, 50, 30, 5)
+    time = np.linspace(0, 10, 300)
+    gap = (
+        2 * np.arctan(np.tan(np.pi * apart / 100) * np.exp(-2 * k * time)) / (2 * np.pi)
+        if apart < 50
+        else np.full(300, 0.5)
+    )
+    fig = series(time, {"Gap between the two dancers": gap * 100}, "% of a cycle")
+    render(fig.update_layout(yaxis_range=[-2, 54]))
+    st.markdown(
+        "Two dancers with the same natural pace always close the gap, faster for larger $K$. The "
+        "one exception is starting exactly half a cycle apart: each is pulled equally both ways, "
+        "so nothing moves. The slightest nudge would break that balance."
+    )
+    st.header("3. A whole group")
+    st.markdown(
+        "Each dancer adds up the pulls from everyone they are linked to. The formation decides "
+        "who that is. This is known as the **Kuramoto model** on a network."
+    )
+    st.latex(
+        r"\dot\theta_i=\underbrace{\omega_i}_{\text{own pace}}"
+        r"+\underbrace{K_h\sum_{\text{hands}}\sin(\theta_j-\theta_i)}_{\text{touch}}"
+        r"+\underbrace{K_v\sum_{\text{watched}}\sin(\theta_j-\theta_i)}_{\text{sight}}"
+        r"+\underbrace{F\sin(\phi-\theta_i)}_{\text{music}}"
+    )
+    st.markdown(
+        "The music term works like one more partner, whose position in the cycle is $\\phi$ (phi). "
+        "The difference is that the music never adjusts to the dancers."
+    )
+    st.header("4. Measuring “in step”")
+    st.markdown(
+        "Draw every dancer as a dot on one clock face, then find the average position of the dots. "
+        "If they are bunched together, the average lies near the edge. If they are spread out, it "
+        "lies near the centre. Its distance from the centre is $R$, between 0 and 1."
+    )
+    spread = st.slider("How spread out the dancers are (% of the clock)", 0, 100, 40, 5)
+    angles = 2 * np.pi * spread / 100 * (np.arange(8) - 3.5) / 8 + np.pi / 2
+    points, mean = np.exp(1j * angles), np.exp(1j * angles).mean()
+    ring = np.exp(1j * np.linspace(0, 2 * np.pi, 200))
+    fig = go.Figure(
+        [
+            go.Scatter(x=ring.real, y=ring.imag, mode="lines", line_color=border),
+            go.Scatter(
+                x=[0, mean.real], y=[0, mean.imag], mode="lines", line=dict(color=GOLD, width=6)
+            ),
+            go.Scatter(
+                x=points.real, y=points.imag, mode="markers", marker=dict(size=16, color=TEAL)
+            ),
+        ]
+    )
+    left, right = st.columns([1, 1])
+    with left:
+        render(
+            style(fig, 320).update_layout(
+                showlegend=False,
+                xaxis=dict(visible=False, range=[-1.2, 1.2]),
+                yaxis=dict(visible=False, range=[-1.2, 1.2], scaleanchor="x"),
             )
-            ft = st.session_state.forecast_t[f["test_start"] :]
-            traces = {"Held-out true R": f["actual"][:, 2]}
-            traces.update({key: pred[:, 2] for key, pred in f["predictions"].items()})
-            render(series(ft, traces, "Order parameter R"))
-            st.caption(
-                "Music tempo simply continues dancer 1 at the known tempo. When dancers are "
-                "locked to the music it is nearly exact, so beating persistence is not evidence "
-                "of a powerful forecaster. The ESN score also changes with its random "
-                "initialization. Forecasts are not clipped to [0,1]; out-of-range fractions are "
-                "reported. "
-                "A circular phase score avoids the 2π discontinuity. Scores describe "
-                "the last evaluated run; run again after changing the simulation."
-            )
-            report = {
-                "scores": f["scores"],
-                "train_end": f["train_end"],
-                "test_start": f["test_start"],
-                "time_s": ft.tolist(),
-                "actual": f["actual"].tolist(),
-                "predictions": {k: v.tolist() for k, v in f["predictions"].items()},
-                "simulation": json.loads(st.session_state.forecast_config),
-                "protocol": "60/20/20 chronological; fixed hyperparameters; autonomous test",
-            }
-            st.download_button(
-                "↓ Forecast report JSON", json.dumps(report), "forecast.json", "application/json"
-            )
-    with tab2:
-        st.latex(
-            r"\dot\theta_i=\omega_i+K_h\sum_jH_{ij}\sin(\theta_j-\theta_i)"
-            r"+K_v\sum_jV_{ij}\sin(\theta_j-\theta_i)+F_iD_i"
         )
-        st.info(
-            "Positive coupling is attractive in this implementation. Negative leading signs "
-            "with the same phase-difference order would give repulsive coupling. "
-            "The standalone engine accepts signed coefficients."
-        )
-        st.latex(r"R(t)=\left|\frac1N\sum_j e^{i\theta_j(t)}\right|,\qquad L=D-A")
-        st.latex(r"\dot\eta=-L_A\eta,\qquad a_k(t)=a_k(0)e^{-\lambda_k t}")
-        st.markdown((ROOT / "docs/MATHEMATICAL_AUDIT.md").read_text())
-    with tab3:
-        st.markdown((ROOT / "docs/RESEARCH.md").read_text())
+    right.metric("In step, R", f"{abs(mean):.2f}")
+    right.markdown("The gold line reaches from the centre to the average position.")
+    right.latex(r"R=\left|\frac1N\sum_j e^{i\theta_j}\right|")
+    st.header("5. Why a circle can get stuck")
+    st.markdown(
+        "Go once around the circle and add up the gaps between neighbours, each measured the "
+        "short way round the clock. You return to the "
+        "dancer you started from, so the total must be a whole number of turns: 0, or 1, or −1, "
+        "and so on. If it is 0, the gaps can shrink away. If it is 1, they cannot all shrink, "
+        "because the total stays at 1 unless some pair drifts a full half cycle apart."
+    )
+    st.markdown(
+        "With 8 dancers, the group then settles with each dancer about an eighth of a cycle ahead "
+        "of the next. Both neighbours pull equally in opposite directions, so everyone stays put. "
+        "Mathematicians call this a **twisted state**. An open line has no loop, so it has no such "
+        "trap. Music breaks the trap by pulling everyone towards the same point."
+    )
+    st.header("Go deeper")
+    with st.expander("Complete equations, assumptions and accuracy"):
+        st.markdown((ROOT / "docs/MATHEMATICAL_AUDIT.md").read_text(encoding="utf-8"))
+    with st.expander("Research behind this, sources and limits"):
+        st.markdown((ROOT / "docs/RESEARCH.md").read_text(encoding="utf-8"))
 
 st.markdown(
-    '<div class="footer">FOLK DANCE SYNCHRONIZATION LAB &nbsp; / &nbsp; v0.1.0 '
-    "&nbsp; / &nbsp; An open scientific instrument · No motion capture or recorded music</div>",
+    '<div class="footer">Folk Dance Synchronization Lab by Sim Jia Hui · '
+    '<a href="https://github.com/simjiahui/folk-dance-synchronization-lab">Code and full '
+    "results</a> · A mathematical model; no recordings of people</div>",
     unsafe_allow_html=True,
 )

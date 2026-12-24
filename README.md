@@ -1,37 +1,67 @@
 # Folk Dance Synchronization Lab
 
-**The mathematics of moving together.** An interactive mathematical model, inspired by
-folk dance, of how touch, sight and music can bring a group into step.
+How do dancers fall into step without a leader? This is a small interactive simulation,
+inspired by folk dance, of how touch, sight and music can bring a group together. You
+can watch it, hear it and change it.
 
 **[Try the app](https://folk-dance-synchronization-lab.streamlit.app/)** (it may take a moment to wake up)
 
-[![The app: eight simulated dancers in a circle, with their synchrony over time](docs/screenshots/dance-floor.png)](https://folk-dance-synchronization-lab.streamlit.app/)
+[![The app: eight simulated dancers holding hands in a circle, with their stamps and togetherness over time](docs/screenshots/dance-floor.png)](https://folk-dance-synchronization-lab.streamlit.app/)
 
-Each dancer is a point moving through a repeating cycle. Dancers pull each other into
-step through contact and visual links, while music pulls on everyone. The app lets you
-change the formation, coupling and rhythm, and see what happens.
+Each dancer repeats one simple movement that ends in a stamp. Dancers adjust to the
+people they hold hands with or watch, and music pulls on everyone.
 
 This is an abstract model. It uses no recordings of people and has not been validated
 against human dance.
 
-## What you can explore
+## Where the idea came from
+
+I started folk dancing in the spring of 2024. In many of our dances, from Bulgaria, Turkey,
+Romania, Hungary and elsewhere, we hold hands, link pinkies or even hold each other's belts.
+New members tend to copy a senior dancer next to them, which reminded me of the coupled
+oscillators in the Kuramoto model. At the time I was doing my master's under Prof. Hayato
+Chiba, who [proved the Kuramoto conjecture](https://doi.org/10.1017/etds.2013.68) about how
+synchrony appears in infinitely large groups of oscillators.
+
+## Why is this interesting?
+
+**Agreeing with your neighbours is not the same as agreeing as a group.** Of 300 simulated
+circles that started at random, 54 got stuck: every dancer stayed fairly close to their two
+neighbours, but the circle as a whole never came together. With shared music, none got stuck.
+
+The same kind of equation is used to study power networks, coordinated vehicles and
+synchronized clocks. A dance circle makes it easy to picture: who is connected to whom, how
+strongly, and whether there is a shared signal.
+
+## What is in the app
 
 | Page | |
 | --- | --- |
-| **Dance Floor** | Play a simulation and export its data |
-| **Rhythm and Entrainment** | Compare steady musical pull with 2+2+3-style accents |
-| **Synchronization Analysis** | Measure group synchrony and recovery from a disturbance |
-| **Network Experiment Studio** | Compare lines, circles and pairs over many random starts |
-| **Forecasting and Mathematical Background** | Test forecasting methods against simple baselines; read the theory |
+| **Start here** | Five short scenes, with sound, and why they matter |
+| **Join the circle** | Become one of the dancers by tapping along, or try to lead the others |
+| **Make your own dance** | Choose the dancers, formation and music; download the data |
+| **Following the music** | See who locks on to the beat, and who lands early or late |
+| **Staying in step** | Compare neighbours with the whole group; recover from a stumble |
+| **Lines, circles and pairs** | Compare formations over many random groups |
+| **Predicting the dance** | Test whether the rest of a dance can be predicted |
+| **The maths, step by step** | Build the equation up from a single dancer |
+
+The tune was made up for this app and is played by the browser. It is not real folk or
+Balkan music; the app links to recordings of the real thing.
 
 ## Findings within the model
 
-- A closed circle usually synchronizes better than an open line: in 56 of 60 random
-  starts at equal strength per link (0.8), but only 39 of 60 at equal total strength.
-- Once dancers lock to the music, continuing at the known tempo predicts their movement
-  better than the machine-learning forecasters tested here.
+- A circle holding hands can get stuck in a travelling wave (54 of 300 random starts). An
+  open line cannot, and shared music removed the problem in all 300.
+- When dancers start fairly close together, a circle usually gets into step better than an
+  open line: in 56 of 60 groups at equal strength per link (0.8), but only 39 of 60 at equal
+  total strength.
+- One steady leader in a circle of N identical dancers can pull the others along only if the
+  difference in pace is below 2K/(N − 1): the larger the circle, the gentler the lead.
+- Once dancers lock to the music, simply keeping the beat predicts their movement better
+  than the machine-learning methods tested here.
 
-See [the full results](docs/DEMONSTRATIONS.md), with ranges across seeds.
+See [the full results](docs/DEMONSTRATIONS.md), with ranges across random starts.
 
 ## Run it
 
