@@ -3,7 +3,9 @@
 **The mathematics of moving together.** An interactive mathematical model, inspired by
 folk dance, of how touch, sight and music can bring a group into step.
 
-![The app: eight simulated dancers in a circle, with their synchrony over time](docs/screenshots/dance-floor.png)
+**[Try the app](https://folk-dance-synchronization-lab.streamlit.app/)** (it may take a moment to wake up)
+
+[![The app: eight simulated dancers in a circle, with their synchrony over time](docs/screenshots/dance-floor.png)](https://folk-dance-synchronization-lab.streamlit.app/)
 
 Each dancer is a point moving through a repeating cycle. Dancers pull each other into
 step through contact and visual links, while music pulls on everyone. The app lets you
