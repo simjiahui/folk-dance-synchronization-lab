@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite this software if you use it; this is a simulation tool, not an empirical dance study."
+title: "Folk Dance Synchronization Lab"
+type: software
+version: 0.1.0
+date-released: '2026-11-01'
+authors:
+  - family-names: "Sim"
+    given-names: "Jia Hui"
+repository-code: "https://github.com/simjiahui/folk-dance-synchronization-lab"
+license: MIT
+keywords:
+  - synchronization
+  - Kuramoto
+  - networks
+  - reservoir computing

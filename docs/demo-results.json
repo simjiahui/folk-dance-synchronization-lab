@@ -1,0 +1,230 @@
+{
+  "single_run": {
+    "seed": 42,
+    "final_order_parameter": 0.9988196955790294,
+    "relative_phase_recovery_s": 1.0000000000000018,
+    "tail_cycle_plv": [
+      0.9999970202470456,
+      0.9999971223267884,
+      0.9999973584451965,
+      0.999997577450687,
+      0.9999976547358904,
+      0.999997562573826,
+      0.9999973458185897,
+      0.9999971166493898
+    ]
+  },
+  "eigenmode_rate_s^-1": 0.4686291501015236,
+  "eigenmode_max_error": 2.817913162880825e-08,
+  "edge_ensemble": [
+    {
+      "formation": "path",
+      "coupling": 0.2,
+      "budget": "edge",
+      "mean_R": 0.8914109684218726,
+      "p05_R": 0.6545203483994965,
+      "p95_R": 0.9882576952433454,
+      "seeds_above_path": 0,
+      "seeds": 60
+    },
+    {
+      "formation": "path",
+      "coupling": 0.8,
+      "budget": "edge",
+      "mean_R": 0.9762186355381748,
+      "p05_R": 0.9156211786912335,
+      "p95_R": 0.9993008957181471,
+      "seeds_above_path": 0,
+      "seeds": 60
+    },
+    {
+      "formation": "path",
+      "coupling": 1.6,
+      "budget": "edge",
+      "mean_R": 0.9927682503569307,
+      "p05_R": 0.974341168382913,
+      "p95_R": 0.9998458041785357,
+      "seeds_above_path": 0,
+      "seeds": 60
+    },
+    {
+      "formation": "cycle",
+      "coupling": 0.2,
+      "budget": "edge",
+      "mean_R": 0.9485724677344469,
+      "p05_R": 0.8579870531714195,
+      "p95_R": 0.995074395970651,
+      "seeds_above_path": 52,
+      "seeds": 60
+    },
+    {
+      "formation": "cycle",
+      "coupling": 0.8,
+      "budget": "edge",
+      "mean_R": 0.9960613822304609,
+      "p05_R": 0.9892298341970702,
+      "p95_R": 0.9996358571401108,
+      "seeds_above_path": 56,
+      "seeds": 60
+    },
+    {
+      "formation": "cycle",
+      "coupling": 1.6,
+      "budget": "edge",
+      "mean_R": 0.9990176766192158,
+      "p05_R": 0.997314765620627,
+      "p95_R": 0.9999087367446802,
+      "seeds_above_path": 57,
+      "seeds": 60
+    },
+    {
+      "formation": "pairs",
+      "coupling": 0.2,
+      "budget": "edge",
+      "mean_R": 0.67565326621454,
+      "p05_R": 0.3517728656861754,
+      "p95_R": 0.9575591674293538,
+      "seeds_above_path": 1,
+      "seeds": 60
+    },
+    {
+      "formation": "pairs",
+      "coupling": 0.8,
+      "budget": "edge",
+      "mean_R": 0.682572678192276,
+      "p05_R": 0.35239592676979165,
+      "p95_R": 0.9638890054712584,
+      "seeds_above_path": 0,
+      "seeds": 60
+    },
+    {
+      "formation": "pairs",
+      "coupling": 1.6,
+      "budget": "edge",
+      "mean_R": 0.6828823040206624,
+      "p05_R": 0.3527421451991945,
+      "p95_R": 0.9639361377068592,
+      "seeds_above_path": 0,
+      "seeds": 60
+    }
+  ],
+  "total_ensemble": [
+    {
+      "formation": "path",
+      "coupling": 0.2,
+      "budget": "total",
+      "mean_R": 0.6027686424275533,
+      "p05_R": 0.23285158817447066,
+      "p95_R": 0.9167847564407454,
+      "seeds_above_path": 0,
+      "seeds": 60
+    },
+    {
+      "formation": "path",
+      "coupling": 0.8,
+      "budget": "total",
+      "mean_R": 0.8324679118738663,
+      "p05_R": 0.5255294896907353,
+      "p95_R": 0.9750524224647684,
+      "seeds_above_path": 0,
+      "seeds": 60
+    },
+    {
+      "formation": "path",
+      "coupling": 1.6,
+      "budget": "total",
+      "mean_R": 0.9027039816584426,
+      "p05_R": 0.6811883959903565,
+      "p95_R": 0.9905505853959523,
+      "seeds_above_path": 0,
+      "seeds": 60
+    },
+    {
+      "formation": "cycle",
+      "coupling": 0.2,
+      "budget": "total",
+      "mean_R": 0.6060319689313503,
+      "p05_R": 0.21982333468310142,
+      "p95_R": 0.9099814414618829,
+      "seeds_above_path": 24,
+      "seeds": 60
+    },
+    {
+      "formation": "cycle",
+      "coupling": 0.8,
+      "budget": "total",
+      "mean_R": 0.8678602486977377,
+      "p05_R": 0.6593323183628194,
+      "p95_R": 0.9800230082882485,
+      "seeds_above_path": 39,
+      "seeds": 60
+    },
+    {
+      "formation": "cycle",
+      "coupling": 1.6,
+      "budget": "total",
+      "mean_R": 0.9485724677344469,
+      "p05_R": 0.8579870531714195,
+      "p95_R": 0.995074395970651,
+      "seeds_above_path": 46,
+      "seeds": 60
+    },
+    {
+      "formation": "pairs",
+      "coupling": 0.2,
+      "budget": "total",
+      "mean_R": 0.5807102401597314,
+      "p05_R": 0.23452488177400269,
+      "p95_R": 0.891956170896373,
+      "seeds_above_path": 24,
+      "seeds": 60
+    },
+    {
+      "formation": "pairs",
+      "coupling": 0.8,
+      "budget": "total",
+      "mean_R": 0.67565326621454,
+      "p05_R": 0.3517728656861754,
+      "p95_R": 0.9575591674293538,
+      "seeds_above_path": 6,
+      "seeds": 60
+    },
+    {
+      "formation": "pairs",
+      "coupling": 1.6,
+      "budget": "total",
+      "mean_R": 0.6813061150479253,
+      "p05_R": 0.3522743895403158,
+      "p95_R": 0.9636972221647785,
+      "seeds_above_path": 2,
+      "seeds": 60
+    }
+  ],
+  "forecast_ensemble": {
+    "seeds": 60,
+    "reservoirs_per_seed": 10,
+    "phase_circular_rmse_rad": {
+      "persistence": {
+        "median": 1.6916296990978434,
+        "min": 1.6916138870747583,
+        "max": 1.691651619217472
+      },
+      "linear": {
+        "median": 0.09860847983799192,
+        "min": 0.030672481389279242,
+        "max": 0.18513650526501998
+      },
+      "esn": {
+        "median": 0.08486536534075434,
+        "min": 0.0438945954580113,
+        "max": 0.2170806923426858
+      },
+      "music tempo": {
+        "median": 0.002391734372956366,
+        "min": 0.0020745553257329533,
+        "max": 0.002620631252312418
+      }
+    },
+    "fraction_esn_beats_linear": 0.535
+  }
+}

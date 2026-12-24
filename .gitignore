@@ -218,3 +218,27 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local laboratory outputs and restricted / unlicensed media
+outputs/
+data/
+datasets/
+*.wav
+*.mp3
+*.mp4
+*.pkl
+playwright-report/
+test-results/
+
+# Local secrets, authentication material and temporary release files
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+*.tmp
+*.bak
+.DS_Store
