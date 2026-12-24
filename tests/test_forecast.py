@@ -1,7 +1,7 @@
 import numpy as np
 from numpy.testing import assert_allclose
 
-from folk_dance_lab.forecast import Forecaster, benchmark, observables
+from folk_dance_lab.forecast import Forecaster, benchmark, observables, tempo_forecast
 
 
 def data():
@@ -36,3 +36,12 @@ def test_linear_periodic_signal_and_persistence():
     assert_allclose(a[:, :2], x[160:190, :2], atol=1e-5)
     p = Forecaster("persistence").fit(x[:160]).predict(30)
     assert_allclose(p, np.tile(x[159], (30, 1)))
+
+
+def test_music_tempo_baseline():
+    t = np.arange(240) * 0.1
+    locked = observables(np.column_stack([t, t + 0.1]))
+    assert_allclose(tempo_forecast(locked[:160], 80, 0.1), locked[160:], atol=1e-12)
+    result = benchmark(data(), phase_step=0.1)
+    assert [row["model"] for row in result["scores"]][-1] == "music tempo"
+    assert len(benchmark(data())["scores"]) == 3

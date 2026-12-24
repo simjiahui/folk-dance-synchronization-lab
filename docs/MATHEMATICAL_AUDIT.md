@@ -1,4 +1,4 @@
-# Stage 1 mathematical implementation audit
+# Mathematical notes
 
 The state theta is an unwrapped movement-cycle phase (radians), not a joint angle
 or reconstructed dance pose. Time is in seconds; omega, K and F have units s^-1.
@@ -6,10 +6,9 @@ The implemented equation is
 
     theta'_i = omega_i + sum_j (K_h H_ij + K_v V_ij) sin(theta_j-theta_i) + F_i D_i.
 
-Positive K is attractive. The request's leading minus signs would instead make
-positive K repulsive with its stated phase-difference order. Signed K is supported
-by the engine; the public controls use nonnegative K. This is a disclosed modeling
-convention, not an algebraic equivalence to the negative-sign equation.
+Positive K is attractive. Some texts write the coupling with a leading minus
+sign; with this phase-difference order that would make positive K repulsive. The
+engine accepts signed K; the public controls use nonnegative K.
 
 H and V are symmetric, nonnegative, zero-diagonal weighted adjacency matrices.
 Edges in both channels contribute twice, once per channel. There is no degree
@@ -43,5 +42,5 @@ For two identical oscillators with one edge K, delta'= -2K sin(delta), and
 For one music-forced oscillator psi=theta-phi_m satisfies
  psi'=omega-Omega-F*sin(psi). Stable 1:1 locking exists for |omega-Omega|<F.
 
-Analytical verification is implemented in tests/test_engine.py. Executed outcomes
-are recorded separately in docs/VALIDATION.md after running the suite.
+Analytical verification is implemented in tests/test_engine.py. See
+docs/VALIDATION.md for the checks.

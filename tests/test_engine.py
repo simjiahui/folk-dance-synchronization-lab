@@ -4,7 +4,12 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from folk_dance_lab.experiments import eigenmode_experiment, perturbation_comparison, sweep
+from folk_dance_lab.experiments import (
+    eigenmode_experiment,
+    ensemble_sweep,
+    perturbation_comparison,
+    sweep,
+)
 from folk_dance_lab.forcing import PATTERNS, Music
 from folk_dance_lab.io import (
     export_csv,
@@ -221,3 +226,19 @@ def test_visual_only_two_oscillator_solution():
     r = simulate(c)
     expected = 2 * np.arctan(np.tan(0.7) * np.exp(-1.2 * r.t))
     assert_allclose(r.theta[:, 1] - r.theta[:, 0], expected, atol=1e-9)
+
+
+def test_ensemble_summarizes_individual_sweeps():
+    settings = dict(n=4, couplings=(0.3,), duration=4)
+    summary = ensemble_sweep(range(3), **settings)
+    runs = [sweep(seed=s, **settings) for s in range(3)]
+    for row in summary:
+        values = [
+            r["tail_mean_R"] for run in runs for r in run if r["formation"] == row["formation"]
+        ]
+        path = [r["tail_mean_R"] for run in runs for r in run if r["formation"] == "path"]
+        assert_allclose(row["mean_R"], np.mean(values))
+        assert row["seeds_above_path"] == sum(a > b for a, b in zip(values, path, strict=True))
+        assert row["p05_R"] <= row["mean_R"] <= row["p95_R"]
+    with pytest.raises(ValueError):
+        ensemble_sweep([1, 1], **settings)

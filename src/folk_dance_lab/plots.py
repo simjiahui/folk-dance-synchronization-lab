@@ -32,7 +32,9 @@ def series(t, traces, ylabel="", cursor=None):
     for name, values in traces.items():
         fig.add_trace(go.Scatter(x=t, y=values, mode="lines", name=name))
     fig.update_layout(
-        xaxis_title="Time · s", yaxis_title=ylabel, colorway=[TEAL, GOLD, "#9e8bea", "#fa8787"]
+        xaxis_title="Time · s",
+        yaxis_title=ylabel,
+        colorway=[TEAL, GOLD, "#9e8bea", "#fa8787", "#6fb1f0"],
     )
     if cursor is not None:
         fig.add_vline(x=cursor, line_color=GOLD, line_dash="dot")
@@ -190,12 +192,13 @@ def playback_figure(result):
         updatemenus=[
             dict(
                 type="buttons",
+                showactive=False,
                 direction="left",
                 x=0,
                 y=-0.04,
                 buttons=[
                     dict(
-                        label="▶ Play",
+                        label="Play",
                         name="play",
                         execute=False,
                         method="animate",
@@ -209,7 +212,7 @@ def playback_figure(result):
                         ],
                     ),
                     dict(
-                        label="Ⅱ Pause",
+                        label="Pause",
                         name="pause",
                         execute=False,
                         method="animate",
@@ -225,7 +228,10 @@ def playback_figure(result):
     fig.update_yaxes(visible=False, range=[-1.5, 1.5], scaleanchor="x", row=1, col=1)
     fig.update_xaxes(title_text="Time · s", row=1, col=2)
     fig.update_yaxes(range=[low, high], row=1, col=2)
-    return style(fig, 520)
+    style(fig, 540)
+    # Keep the legend in its own band, above the subplot titles.
+    fig.update_layout(margin_t=80, legend=dict(x=1, xanchor="right", y=1.09, yanchor="bottom"))
+    return fig
 
 
 def playback_html(fig):

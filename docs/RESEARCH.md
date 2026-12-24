@@ -1,109 +1,81 @@
-# Research context and scientific limits
+# Research context and limits
 
-## Evidence and scope
+This is an abstract oscillator model, not a fitted model of human dance. It uses no
+human data and claims no new empirical result.
 
-This is an abstract oscillator laboratory, not a fitted model of human dance.
-No new empirical result or research novelty is claimed. Literature summaries below
-separate theoretical knowledge, source inspection, and questions requiring review.
-The two requested human-dance papers have not been read in full in this build:
-publisher/index access returned HTTP 403 under the environment's network policy.
-Do not cite this application as a validation or reproduction of their findings.
+## Human dance studies
 
-## Coupled phase oscillators on networks
+### Folk dancers in a circle
 
-Established background: Kuramoto phase oscillators reduce rhythmic systems to
-phases with sinusoidal interactions. Network topology, frequency heterogeneity,
-normalization, and coupling strength all affect synchronization. The graph
-Laplacian determines *local* linear relaxation at the identical-frequency,
-unforced synchronous state with symmetric couplings; this does not imply a
-universal global synchronization threshold for heterogeneous or forced systems.
+Chauvigné, L. A. S., Walton, A., Richardson, M. J., & Brown, S. (2019).
+Multi-person and multisensory synchronization during group dancing.
+*Human Movement Science*, 63, 199–208.
+[doi:10.1016/j.humov.2018.12.005](https://doi.org/10.1016/j.humov.2018.12.005)
 
-Reference: Arenas, Díaz-Guilera, Kurths, Moreno & Zhou (2008),
-“Synchronization in complex networks,” *Physics Reports* 469, 93–153,
-[DOI 10.1016/j.physrep.2008.09.002](https://doi.org/10.1016/j.physrep.2008.09.002).
-This is established background, not a full-text source verified in this session.
-The specific local results used here are independently derived and tested in
-MATHEMATICAL_AUDIT.md and test_engine.py.
+Thirteen expert folk dancers were recorded with 3D motion capture while dancing to
+music, holding hands in a circle and seeing one another. Removing any one of
+touch, sight or music reduced group synchrony. Touch had the strongest effect on
+horizontal movement and also affected vertical movement.
 
-## Multisensory group dancing
+An earlier version of the study is Chapter 4 of Chauvigné's
+[2017 PhD thesis](https://macsphere.mcmaster.ca/bitstream/11375/22663/2/Chauvigne_Lea_201711_PhD.pdf)
+(McMaster University). It adds detail relevant here:
 
-Requested source: “Multi-person and multisensory synchronization during group
-dancing” (2019). Full text and bibliographic details remain to be verified.
-Physical contact and vision are modeled here as additive symmetric networks;
-shared music is an external drive. These are modeling assumptions. This application
-does not establish that the biological pathways are additive, instantaneous,
-sinusoidal, equal across dancers, or independent of attention and expertise.
-No effect size, sample size, or experimental finding from the paper is asserted.
+- The two dances were Greek, one in 7/8 and one in 4/4, with a leader in the centre.
+- Vertical stepping depended most on music and showed no significant effect of vision.
+- Synchrony was higher between neighbours and fell with distance around the circle.
 
-## Geometry of interpersonal synchrony
+*Sources read: the abstract of the published article and the full thesis chapter. The
+journal's full text was not available, and its analysis may differ from the thesis.*
 
-Requested source: “The geometry of interpersonal synchrony in human dance”
-(2024). Full-text review and bibliographic verification remain outstanding.
-A scalar phase abstracts away body shape, spatial orientation, multi-joint
-coordination, and the way a movement phase is extracted from observations.
-The floor uses geometric phase glyphs only. It neither reconstructs nor validates
-the geometric representations used in this paper. Graph geometry and body-motion
-geometry are distinct concepts.
+### Pairs dancing to music
 
-## Periodic and asymmetric musical forcing
+Bigand, F., Bianco, R., Abalde, S. F., & Novembre, G. (2024). The geometry of
+interpersonal synchrony in human dance. *Current Biology*, 34(13), 3011–3019.e4.
+[doi:10.1016/j.cub.2024.05.055](https://doi.org/10.1016/j.cub.2024.05.055)
+(open access; full text read)
 
-Phase-difference forcing gives an Adler-type relative-phase equation for an
-isolated oscillator. The locking condition |omega−Omega|<F follows from a stable
-fixed point, as derived in the audit. Accent forcing instead multiplies a smooth
-von Mises envelope by a chosen phase-response curve. No claim is made that this
-Z models a measured human phase response. The seven-unit 2+2+3, 2+3+2 and 3+2+2
-patterns specify onset intervals; they are not labeled as authentic named dances.
-Belt-hold formations and Hungarian folk dance motivate questions about contact,
-visual coordination and musical grouping, not validated choreography presets.
+Pairs without dance training danced freely, hearing the same or different music and
+either seeing each other or not; 35 pairs were analysed. Music and visual contact each
+increased synchrony, with no evidence of an interaction, but mostly through different
+movements: front-to-back for music, sideways and hand movements for the partner.
+Vertical bounce responded to both.
 
-Potential hypothesis: at equal envelope RMS and the same cycle period, accent
-placement may change finite-time phase relations in this model. This would be a
-numerical observation requiring a sweep, not evidence about a dance tradition.
-The regular pattern has four units; comparing equal cycle periods with seven-unit
-patterns changes the unit pulse rate. Inspect both definitions before comparing.
+### What this means for the model
 
-## Reservoir forecasting
+| Model choice | Relation to these studies |
+| --- | --- |
+| Separate touch, sight and music terms | Matches the channels manipulated in the 2019 study |
+| Contact in a circle | Matches its formation; the model has no central leader |
+| Terms simply added together | The 2024 study found no interaction between music and vision, but across different movements. That does not show that inputs add within one phase |
+| One phase per dancer | Cannot represent the finding of both studies that the effects depend on movement direction |
+| Default coupling strengths | Chosen for illustration, not estimated from either study |
 
-Reference: Pathak et al. (2018), “Model-Free Prediction of Large Spatiotemporally
-Chaotic Systems from Data: A Reservoir Computing Approach,” *Physical Review
-Letters* 120, 024102,
-[DOI 10.1103/PhysRevLett.120.024102](https://doi.org/10.1103/PhysRevLett.120.024102).
-Known background reference; its full text was not fetched in this session.
-Reservoir computing uses a fixed recurrent nonlinear feature system and a trained
-readout. The implementation here is original, small, and has no dependency on
-Reservoir Topology Lab. Its fixed settings do not establish optimal performance.
-Persistence and ridge autoregression are necessary comparators. Within-trajectory
-forecasting does not establish transfer across networks, forcing, or people.
-Circular error is used for phase targets, and scalers are fit on past data only.
+Comparing the model with the 2019 conditions, by removing one channel at a time, would
+be a natural next step. It has not been done, and qualitative agreement would not by
+itself validate the model.
 
-## Dataset documentation actually inspected
+## Mathematical background
 
-- [AIST++ official API README](https://github.com/google/aistplusplus_api): inspected
-  through raw.githubusercontent.com. It describes 2D/3D keypoints, cameras, SMPL
-  motion annotations, reconstruction and visualization. These are richer than a
-  scalar phase and would require a separately validated phase-extraction pipeline.
-- [AIOZ-GDANCE official README](https://github.com/aioz-ai/AIOZ-GDANCE): inspected.
-  It identifies Le et al., “Music-Driven Group Choreography,” CVPR 2023, and describes
-  music-aligned group motion. Its abstract reports 16.7 hours, seven dance styles,
-  and sixteen music genres; these are the authors' descriptions, not measured here.
-  The README specifies a non-commercial scientific research license. Our MIT
-  license does not extend to that dataset, media, models, or software.
+- Coupled phase oscillators on networks: Arenas, A., Díaz-Guilera, A., Kurths, J.,
+  Moreno, Y., & Zhou, C. (2008). Synchronization in complex networks. *Physics
+  Reports*, 469, 93–153.
+  [doi:10.1016/j.physrep.2008.09.002](https://doi.org/10.1016/j.physrep.2008.09.002)
+- Reservoir forecasting: Pathak, J., Hunt, B., Girvan, M., Lu, Z., & Ott, E. (2018).
+  Model-free prediction of large spatiotemporally chaotic systems from data: A
+  reservoir computing approach. *Physical Review Letters*, 120, 024102.
+  [doi:10.1103/PhysRevLett.120.024102](https://doi.org/10.1103/PhysRevLett.120.024102)
 
-Only documentation was retrieved. No datasets, body models, audio, video, or
-third-party source implementations are included, downloaded, or required.
-Inspect current license terms and obtain appropriate permissions before future use.
+These are background references. The specific results used here are derived in the
+mathematical notes and checked by the tests.
 
-## Remaining scientific limitations
+## Limits
 
-No conduction delays, biomechanics, time-varying attention, stochastic phase noise,
-spatial occlusion, empirical parameter fitting, or authentic choreography rules.
-Visual links are prescribed rather than inferred from positions. Natural-frequency
-variation is sampled once, not driven by measured tempo adaptation. Observed
-finite-window coherence or high PLV cannot establish long-term locking. A single
-seed is not an uncertainty estimate. Linear stability predictions apply only
-under the assumptions in the audit. Forecast results are synthetic-data diagnostics.
-
-Before describing this as an empirically grounded human-dance research tool,
-complete full-text review of the requested 2019/2024 papers and validate the
-phase mapping, channel assumptions, musical interpretation and parameters
-against appropriately licensed observations. No such validation is claimed here.
+- No biomechanics, choreography, reaction delays, changing attention or random noise.
+- Visual links are prescribed, not derived from where dancers stand or look.
+- The response to musical accents is an assumed curve, not a measured one. The
+  2+2+3, 2+3+2 and 3+2+2 patterns are onset groupings, not named dances.
+- A high locking score in a finite run does not prove permanent locking.
+- Stability predictions hold only near synchrony, for identical natural frequencies,
+  no music and positive symmetric coupling.
+- Forecasts are tested within single simulated runs, not on new dancers.

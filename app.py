@@ -1,6 +1,7 @@
 """Streamlit entrypoint. Numerical code lives in the independent installable package."""
 
 import json
+from html import escape
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +9,11 @@ import plotly.graph_objects as go
 import streamlit as st
 import streamlit.components.v1 as components
 
-from folk_dance_lab.experiments import eigenmode_experiment, perturbation_comparison, sweep
+from folk_dance_lab.experiments import (
+    eigenmode_experiment,
+    ensemble_sweep,
+    perturbation_comparison,
+)
 from folk_dance_lab.forcing import PATTERNS, Music
 from folk_dance_lab.forecast import benchmark, observables
 from folk_dance_lab.io import export_csv, export_json, export_npz
@@ -46,22 +51,47 @@ def run_cached(config):
 
 
 @st.cache_data(max_entries=6, show_spinner=False)
-def sweep_cached(n, budget, seed, duration):
-    return sweep(n=n, budget=budget, seed=seed, duration=duration)
+def sweep_cached(n, budget, seeds, duration):
+    return ensemble_sweep(range(seeds), n=n, budget=budget, duration=duration)
 
 
 @st.cache_data(max_entries=4, show_spinner=False)
-def forecast_cached(theta):
-    return benchmark(observables(theta))
+def forecast_cached(theta, phase_step):
+    return benchmark(observables(theta), phase_step=phase_step)
 
 
 def render(fig, key=None):
-    fig.update_layout(template="plotly_dark" if dark else "plotly_white")
+    fig.update_layout(
+        template="plotly_dark" if dark else "plotly_white",
+        font_color=muted,
+        legend_font_color=text,
+    )
     st.plotly_chart(
         fig,
+        theme=None,
         use_container_width=True,
         key=key,
         config={"displaylogo": False, "toImageButtonOptions": {"scale": 3}},
+    )
+
+
+def table(columns):
+    """Plain HTML table: unlike st.dataframe, it follows the selected appearance."""
+    if isinstance(columns, list):
+        columns = {name: [row[name] for row in columns] for name in columns[0]}
+
+    def cell(value):
+        return f"{value:.4g}" if isinstance(value, float) else escape(str(value))
+
+    head = "".join(f"<th>{escape(name)}</th>" for name in columns)
+    body = "".join(
+        "<tr>" + "".join(f"<td>{cell(value)}</td>" for value in row) + "</tr>"
+        for row in zip(*columns.values(), strict=True)
+    )
+    st.markdown(
+        f"<div class='data'><table><thead><tr>{head}</tr></thead>"
+        f"<tbody>{body}</tbody></table></div>",
+        unsafe_allow_html=True,
     )
 
 
@@ -174,7 +204,13 @@ font-size:.7rem;letter-spacing:.04em;color:{muted};margin-right:7px;}}
 [data-testid="stMetric"] {{background:{panel};border:1px solid {border};border-radius:12px;
 padding:17px 21px;}}
 [data-testid="stMetricValue"] {{font-size:1.8rem;font-weight:600;}}
+[data-testid="stCaptionContainer"] {{opacity:1;}}
 [data-testid="stCaptionContainer"] p {{color:{muted};}}
+.data {{overflow-x:auto;margin-bottom:1rem;}}
+.data table {{width:100%;border-collapse:collapse;font-size:.88rem;color:{text};}}
+.data th, .data td {{border:1px solid {border};padding:7px 11px;text-align:right;}}
+.data th {{background:{panel};color:{muted};font-weight:600;}}
+.data th:first-child, .data td:first-child {{text-align:left;}}
 [data-testid="stExpander"] {{border-color:{border};}}
 [data-testid="stForm"] {{border:0;padding:0;}}
 [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="input"] input {{
@@ -296,12 +332,13 @@ if page == PAGES[0]:
         paper_bgcolor=bg,
         plot_bgcolor=bg,
         font_color=muted,
+        legend_font_color=text,
     )
     fig.layout.updatemenus[0].bgcolor = panel
     fig.layout.updatemenus[0].bordercolor = border
     components.html(
         playback_html(fig),
-        height=610,
+        height=630,
     )
     st.markdown(
         '<div class="note">An abstract phase model inspired by group formations. '
@@ -312,9 +349,8 @@ if page == PAGES[0]:
     with st.expander("Inspect an exact simulation sample"):
         index = st.slider("Simulation sample", 0, len(t) - 1, 0)
         render(floor_figure(result, index), "snapshot")
-        st.dataframe(
+        table(
             {"dancer": np.arange(1, active_n + 1), "unwrapped phase · rad": theta[index]},
-            hide_index=True,
         )
     st.subheader("Take the experiment with you")
     downloads = st.columns(3)
@@ -395,14 +431,13 @@ elif page == PAGES[1]:
     if m.kind == "none":
         st.info("This run is unforced. The musical reference below is hypothetical.")
     d = entrainment(t, theta, m)
-    st.dataframe(
+    table(
         {
             "dancer": np.arange(1, active_n + 1),
             "cycle PLV": d["plv"],
             "frequency mismatch · rad/s": d["frequency_error"],
             "tail slip count": [s["total"] for s in d["slips"]],
-        },
-        hide_index=True,
+        }
     )
     st.caption(
         "Last 30% of the run. PLV measures lag concentration; frequency mismatch is "
@@ -499,42 +534,71 @@ elif page == PAGES[2]:
 elif page == PAGES[3]:
     st.subheader("Matched network comparison")
     st.write(
-        "Identical seeded frequencies and initial phases are reused across all formations "
-        "and coupling values. These independent experiments are unforced and have no visual "
-        "links, so contact topology is the only network variable."
+        "Each seed draws new frequencies and initial phases, reused across all formations "
+        "and coupling values. The same comparison is repeated over many seeds, because one "
+        "random draw can reverse the ranking. These independent experiments are unforced and "
+        "have no visual links, so contact topology is the only network variable."
     )
     convention = st.radio("Experiment coupling budget", ["edge", "total"], horizontal=True)
     st.caption(
         "edge: each edge has weight K. total: the sum of undirected edge weights equals "
-        "K for each nonempty channel. These answer different questions. No ensemble "
-        "uncertainty is inferred from one seed."
+        "K for each nonempty channel. These answer different questions."
     )
+    seeds = st.slider("Random seeds", 5, 20, 10, 5)
     if st.button("Run reproducible sweep", type="primary"):
-        with st.spinner("Running nine matched experiments…"):
-            st.session_state.sweep_rows = sweep_cached(
-                active_n, convention, st.session_state.run_seed, 18
-            )
+        with st.spinner(f"Running nine matched experiments for {seeds} seeds…"):
+            st.session_state.sweep_rows = sweep_cached(active_n, convention, seeds, 18)
     if "sweep_rows" in st.session_state:
         rows = st.session_state.sweep_rows
         fig = go.Figure()
-        for graph in ("path", "cycle", "pairs"):
+        # Small horizontal offsets keep the seed ranges of the formations apart.
+        for graph, offset in (("path", -0.02), ("cycle", 0), ("pairs", 0.02)):
             selected = [row for row in rows if row["formation"] == graph]
             fig.add_trace(
                 go.Scatter(
-                    x=[row["coupling"] for row in selected],
-                    y=[row["tail_mean_R"] for row in selected],
+                    x=[row["coupling"] + offset for row in selected],
+                    y=[row["mean_R"] for row in selected],
+                    error_y=dict(
+                        type="data",
+                        symmetric=False,
+                        array=[row["p95_R"] - row["mean_R"] for row in selected],
+                        arrayminus=[row["mean_R"] - row["p05_R"] for row in selected],
+                    ),
                     mode="lines+markers",
                     name=graph,
                 )
             )
-        render(style(fig).update_layout(xaxis_title="K · s⁻¹", yaxis_title="Tail mean R"))
-        st.dataframe(rows, hide_index=True)
+        render(
+            style(fig).update_layout(
+                xaxis_title="K · s⁻¹", yaxis_title="Tail R · mean, 5–95% of seeds"
+            )
+        )
+        table(
+            {
+                "formation": [row["formation"] for row in rows],
+                "K": [row["coupling"] for row in rows],
+                "budget": [row["budget"] for row in rows],
+                "mean R": [row["mean_R"] for row in rows],
+                "5th percentile": [row["p05_R"] for row in rows],
+                "95th percentile": [row["p95_R"] for row in rows],
+                "seeds above path": [
+                    "–"
+                    if row["formation"] == "path"
+                    else f"{row['seeds_above_path']}/{row['seeds']}"
+                    for row in rows
+                ],
+            }
+        )
         st.download_button(
             "↓ Sweep JSON", json.dumps(rows, indent=2), "sweep.json", "application/json"
         )
         st.caption(
-            "Reported budget and seed in the table describe the last executed sweep; "
-            "changing controls does not silently rerun it. Tail mean = last 30 samples "
+            "Points are means over seeds 0, 1, 2, …; bars span the 5th to 95th percentile of "
+            "seeds. Points are "
+            "offset sideways for legibility. The last column counts seeds in which that "
+            "formation was more coherent than the open path. The table describes the last "
+            "executed sweep; changing "
+            "controls does not silently rerun it. Tail mean = last 30 samples "
             "at 0.1 s spacing of each 18 s run."
         )
     st.subheader("Theoretical comparison of contact graphs")
@@ -553,7 +617,7 @@ elif page == PAGES[3]:
                     "neutral modes": int(np.sum(abs(values) < 1e-10)),
                 }
             )
-    st.dataframe(rows, hide_index=True)
+    table(rows)
     st.caption(
         "λ₂ governs the slowest transverse linear relaxation only for connected, "
         "symmetric, unforced, identical-frequency systems near synchrony. "
@@ -577,7 +641,7 @@ else:
             "leak 0.4, seed 42. Features standardized on each training history only. "
             "ESN washout ≤20 samples. No tuning on validation or test data."
         )
-        if st.button("Evaluate three forecasters", type="primary"):
+        if st.button("Evaluate forecasters", type="primary"):
             try:
                 with st.spinner("Fitting chronological baselines and reservoir…"):
                     # Uniform observation grid; extra exact-time kick sample is not a timestep.
@@ -585,20 +649,34 @@ else:
                     sampled = np.column_stack(
                         [np.interp(ft, t, theta[:, i]) for i in range(active_n)]
                     )
-                    st.session_state.forecast = forecast_cached(sampled)
+                    # The tempo baseline only applies when music drives the run.
+                    step = c.music.omega * (ft[1] - ft[0]) if c.music.kind != "none" else None
+                    st.session_state.forecast = forecast_cached(sampled, step)
                     st.session_state.forecast_t = ft
                     st.session_state.forecast_config = export_json(result)
             except (ValueError, RuntimeError) as exc:
                 st.warning(str(exc))
         if "forecast" in st.session_state:
             f = st.session_state.forecast
-            st.dataframe(f["scores"], hide_index=True)
+            table(
+                {
+                    "model": [row["model"] for row in f["scores"]],
+                    "phase error · rad": [row["phase_circular_rmse_rad"] for row in f["scores"]],
+                    "R error": [row["order_parameter_rmse"] for row in f["scores"]],
+                    "R outside 0–1": [row["out_of_range_R_fraction"] for row in f["scores"]],
+                    "validation phase error": [row["validation_phase_rmse"] for row in f["scores"]],
+                }
+            )
             ft = st.session_state.forecast_t[f["test_start"] :]
             traces = {"Held-out true R": f["actual"][:, 2]}
             traces.update({key: pred[:, 2] for key, pred in f["predictions"].items()})
             render(series(ft, traces, "Order parameter R"))
             st.caption(
-                "Forecasts are not clipped to [0,1]; out-of-range fractions are reported. "
+                "Music tempo simply continues dancer 1 at the known tempo. When dancers are "
+                "locked to the music it is nearly exact, so beating persistence is not evidence "
+                "of a powerful forecaster. The ESN score also changes with its random "
+                "initialization. Forecasts are not clipped to [0,1]; out-of-range fractions are "
+                "reported. "
                 "A circular phase score avoids the 2π discontinuity. Scores describe "
                 "the last evaluated run; run again after changing the simulation."
             )

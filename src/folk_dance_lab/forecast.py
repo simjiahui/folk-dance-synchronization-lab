@@ -89,12 +89,24 @@ def scores(actual, predicted):
     }
 
 
-def benchmark(data, seed=42):
+def tempo_forecast(history, horizon, phase_step):
+    """Advance the last observed phase at the known musical tempo; hold R constant.
+
+    This baseline is told the tempo, which the fitted models are not. It is exact
+    once dancer 1 is locked 1:1 to the music, so it shows how easy a locked run is.
+    """
+    last = np.asarray(history, float)[-1]
+    phase = np.arctan2(last[1], last[0]) + phase_step * np.arange(1, horizon + 1)
+    return np.column_stack([np.cos(phase), np.sin(phase), np.full(horizon, last[2])])
+
+
+def benchmark(data, seed=42, phase_step=None):
     """Fixed hyperparameters, 60/20/20 chronological split, refit on first 80%.
 
-    All three models see the same pre-test observations. Entire test window is a
+    All fitted models see the same pre-test observations. Entire test window is a
     recursive rollout, no teacher forcing, no future music or test-state input.
     Validation is reported, not used to tune hyperparameters or select a winner.
+    With phase_step (musical radians per sample), a known-tempo baseline is added.
     """
     data = np.asarray(data)
     if len(data) < 80:
@@ -116,6 +128,19 @@ def benchmark(data, seed=42):
             }
         )
         predictions[method] = pred
+    if phase_step is not None:
+        pred = tempo_forecast(data[:test_start], len(data) - test_start, phase_step)
+        val = tempo_forecast(data[:train_end], test_start - train_end, phase_step)
+        rows.append(
+            {
+                "model": "music tempo",
+                **scores(data[test_start:], pred),
+                "validation_phase_rmse": scores(data[train_end:test_start], val)[
+                    "phase_circular_rmse_rad"
+                ],
+            }
+        )
+        predictions["music tempo"] = pred
     return {
         "scores": rows,
         "predictions": predictions,

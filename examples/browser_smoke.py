@@ -58,10 +58,10 @@ def main():
         assert frame.evaluate(f"{graph}.data[6].x[0]") == 0, "Unexpected startup autoplay"
         before = frame.evaluate(f"Array.from({graph}.data[3].customdata)")
         stage = "play"
-        iframe.get_by_text("▶ Play", exact=True).click()
+        iframe.get_by_text("Play", exact=True).click()
         page.wait_for_timeout(700)
         stage = "pause"
-        iframe.get_by_text("Ⅱ Pause", exact=True).click()
+        iframe.get_by_text("Pause", exact=True).click()
         after = frame.evaluate(f"Array.from({graph}.data[3].customdata)")
         cursor = frame.evaluate(f"{graph}.data[6].x[0]")
         assert before != after and cursor > 0, (before, after, cursor)
@@ -105,7 +105,7 @@ def main():
                 page.get_by_role("button", name="Run reproducible sweep").click()
                 page.get_by_role("button", name="↓ Sweep JSON").wait_for(timeout=30000)
             if label == "Forecasting and Mathematical Background":
-                page.get_by_role("button", name="Evaluate three forecasters").click()
+                page.get_by_role("button", name="Evaluate forecasters").click()
                 page.get_by_role("button", name="↓ Forecast report JSON").wait_for(timeout=30000)
             if args.screenshots and label in ("Rhythm and Entrainment", "Synchronization Analysis"):
                 filename = "rhythm.png" if label.startswith("Rhythm") else "analysis.png"

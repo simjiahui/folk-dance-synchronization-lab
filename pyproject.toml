@@ -9,6 +9,7 @@ description = "A reproducible laboratory for coupled movement-phase oscillators"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"
+authors = [{ name = "Sim Jia Hui" }]
 dependencies = [
   "numpy==2.2.6", "scipy==1.15.3", "networkx==3.4.2", "plotly==6.1.2",
   "streamlit==1.45.1", "scikit-learn==1.6.1",

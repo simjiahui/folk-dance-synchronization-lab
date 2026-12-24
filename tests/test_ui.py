@@ -40,8 +40,8 @@ def test_all_pages_and_experiment_actions():
             assert len(at.session_state.sweep_rows) == 9
             assert not at.exception
         if page == "Forecasting and Mathematical Background":
-            by_label(at.button, "Evaluate three forecasters").click().run()
-            assert len(at.session_state.forecast["scores"]) == 3
+            by_label(at.button, "Evaluate forecasters").click().run()
+            assert len(at.session_state.forecast["scores"]) == 4
             assert not at.exception
 
 

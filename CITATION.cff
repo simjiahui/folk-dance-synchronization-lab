@@ -5,7 +5,8 @@ type: software
 version: 0.1.0
 date-released: '2026-11-01'
 authors:
-  - name: "Folk Dance Synchronization Lab contributors"
+  - family-names: "Sim"
+    given-names: "Jia Hui"
 repository-code: "https://github.com/simjiahui/folk-dance-synchronization-lab"
 license: MIT
 keywords:

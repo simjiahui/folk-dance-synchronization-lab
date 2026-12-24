@@ -1,49 +1,59 @@
-# Reproducible numerical demonstrations
+# Numerical results
 
-Run `python examples/reproduce.py --output outputs/demo` from the repository root.
-The script writes full simulation JSON/NPZ/CSV and a measured report.json. All
-results below were obtained by executing that script with seed 42, Python 3.12,
-and the pinned runtime. Results refer to this model and these settings only.
+Run `python examples/reproduce.py --output outputs/demo` to regenerate everything
+here. The full output is in [demo-results.json](demo-results.json). All results
+describe this model at these settings, not human dancers.
 
-| Case | Setup | Measured result |
-| --- | --- | --- |
-| Laplacian mode | N=8 cycle, K=0.8 per edge, identical ω=1, unforced, initial mode amplitude 0.02 | λ=0.4686291501 s⁻¹; maximum nonlinear vs linear amplitude difference 2.8179×10⁻⁸ rad |
-| Perturbation | N=8 cycle, music T=4 s, F=0.4, Kₕ=0.8, Kᵥ=0.15 but V empty, seed42 heterogeneous ω, 1.2-rad kick to dancer0 at 9.6 s | Relative-phase RMS recovery in 1.0 s; final R=0.9988197 |
-| Matched edge comparison | N=8, unforced, K=0.8, 18 s, identical seeded data | Tail R: path 0.996128; cycle 0.996645; pairs 0.745350 |
-| Matched total comparison | Same inputs, total undirected K budget=0.8 | Tail R: path 0.935186; cycle 0.926626; pairs 0.741517 |
+## Which formation synchronizes best?
 
-The cycle's larger edge count at fixed edge coupling is an extra total budget.
-The fixed-total comparison can change the ordering. These are individual seeded
-numerical observations, not a theorem that one topology is always better.
-Tail averages use the last 30 output samples at 0.1 s spacing.
+Eight dancers, no music, no visual links, 18 s. Each of 60 seeds (0–59) draws new
+natural frequencies and starting phases, shared by all formations. The table shows
+the mean of R over the last 30 samples (0.1 s apart), with the 5th–95th percentile
+of seeds. R = 1 is perfect synchrony.
 
-The kicked example uses Music's default entrainment and a matched no-kick control.
-Recovery removes a common circular phase shift, then requires RMS ≤0.1 rad for
-2 s. This is not absolute recovery to musical phase. Empty visual links contribute
-zero despite a nonzero visual coefficient.
+| Coupling | Path (open line) | Cycle (closed circle) | Pairs | Cycle above path |
+| --- | --- | --- | --- | --- |
+| 0.2 per edge | 0.891 (0.655–0.988) | 0.949 (0.858–0.995) | 0.676 (0.352–0.958) | 52 of 60 |
+| 0.8 per edge | 0.976 (0.916–0.999) | 0.996 (0.989–1.000) | 0.683 (0.352–0.964) | 56 of 60 |
+| 1.6 per edge | 0.993 (0.974–1.000) | 0.999 (0.997–1.000) | 0.683 (0.353–0.964) | 57 of 60 |
+| 0.2 in total | 0.603 (0.233–0.917) | 0.606 (0.220–0.910) | 0.581 (0.235–0.892) | 24 of 60 |
+| 0.8 in total | 0.832 (0.526–0.975) | 0.868 (0.659–0.980) | 0.676 (0.352–0.958) | 39 of 60 |
+| 1.6 in total | 0.903 (0.681–0.991) | 0.949 (0.858–0.995) | 0.681 (0.352–0.964) | 46 of 60 |
 
-## Forecast from the kicked run
+- At equal strength per edge, the circle beats the open line in most seeds. It also
+  has one more edge, hence more total coupling.
+- At equal *total* coupling the advantage is smaller, and at the weakest value there
+  is none. Individual seeds often reverse the order, so a single run cannot settle
+  the comparison.
+- Separate pairs are not connected to each other, so contact cannot bring the whole
+  group together. Their R mostly reflects the starting phases and frequencies.
+- These are values after 18 s. With weak coupling the group is still settling.
 
-Uniform 0.2 s observations, targets (cos θ₁, sin θ₁, R), 60/20/20 split, fixed
-hyperparameters, refit on first 80%, then autonomous rollout over the final 20%.
-No test targets enter training, scaling, washout, readout fitting or recursion.
+## Can a model forecast the movement?
 
-| Model | Held-out circular phase RMSE · rad | Held-out R RMSE |
-| --- | --- | --- |
-| Persistence | 1.691633 | 0.000001123 |
-| Ridge autoregression | 0.088449 | 0.002837 |
-| Echo state network | 0.056237 | 0.003488 |
+Eight dancers in a circle, driven by music (T = 4 s, F = 0.4), with dancer 1 kicked
+by 1.2 rad at 9.6 s. Models are fitted to the first 80% of the run, sampled every
+0.2 s, and must predict the final 20% without further input. Results cover the same
+60 seeds; the echo state network (ESN) is refitted with 10 random reservoirs each.
 
-Here persistence predicts nearly constant R especially well, while its movement
-phase forecast is poor. The ESN has lower phase error than ridge in this one case
-but worse R error. No model is declared universally best. R predictions are not
-clipped; report.json includes out-of-range fractions and validation phase errors.
-Forecasts are not validation against people or independently recorded dances.
+| Method | Phase error in rad: median (minimum–maximum) |
+| --- | --- |
+| Persistence (repeat the last value) | 1.692 (1.692–1.692) |
+| Ridge autoregression | 0.099 (0.031–0.185) |
+| Echo state network | 0.085 (0.044–0.217) |
+| Music tempo (continue at the known tempo) | 0.002 (0.002–0.003) |
 
-## Analytical cases in pytest
+The ESN beats ridge regression in 53.5% of the comparisons, so neither is clearly
+better. By the forecast window the dancers are locked to the music, and simply
+continuing at the known tempo is far more accurate than either. That baseline is
+given the tempo, while the fitted models must learn it. This is an easy forecasting
+problem; it is not evidence that these methods could predict real dancers.
 
-Zero coupling matches theta0+omega*t. Two identical oscillators match
-2*atan(tan(delta0/2)*exp(-2*K*t)); negative K gives the repulsive counterpart.
-Music-only locking is checked against asin((omega−Omega)/F), and unlocked cases
-must exhibit winding transitions. These are independent analytical checks rather
-than comparisons against the same integration code run twice.
+## Checks against theory
+
+- **Decay near synchrony:** for a circle of eight with K = 0.8, theory predicts a decay
+  rate of 0.46863 per second. The full nonlinear simulation stays within 3×10⁻⁸ rad of
+  the prediction for a 0.02 rad disturbance.
+- **Recovery example (one run, seed 42):** after the 1.2 rad kick above, relative
+  phases return to within 0.1 rad RMS of an unkicked run in 1.0 s. This illustrates
+  the tool; it is not a general recovery time.

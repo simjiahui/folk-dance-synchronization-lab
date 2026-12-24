@@ -1,6 +1,7 @@
 """Small, reproducible network experiments and analytical relaxation comparisons."""
 
 from dataclasses import replace
+from functools import partial
 
 import numpy as np
 
@@ -44,6 +45,42 @@ def sweep(n=8, couplings=(0.2, 0.8, 1.6), budget="edge", seed=42, duration=18):
                 }
             )
     return rows
+
+
+def ensemble_sweep(seeds, map_fn=map, **settings):
+    """Repeat the matched sweep over seeds; summarize spread and paired comparisons.
+
+    Each seed draws new natural frequencies and initial phases, shared by all
+    formations. Pass an executor's map as map_fn to run seeds in parallel.
+    """
+    seeds = [int(s) for s in seeds]
+    if not seeds or len(set(seeds)) != len(seeds):
+        raise ValueError("Provide at least one seed, without repeats.")
+    runs = list(map_fn(partial(_seeded_sweep, settings), seeds))
+    samples = {}
+    for rows in runs:
+        for row in rows:
+            samples.setdefault((row["formation"], row["coupling"]), []).append(row["tail_mean_R"])
+    summary = []
+    for (formation, coupling), values in samples.items():
+        path = np.array(samples["path", coupling])
+        summary.append(
+            {
+                "formation": formation,
+                "coupling": coupling,
+                "budget": runs[0][0]["budget"],
+                "mean_R": float(np.mean(values)),
+                "p05_R": float(np.quantile(values, 0.05)),
+                "p95_R": float(np.quantile(values, 0.95)),
+                "seeds_above_path": int(np.sum(np.array(values) > path)),
+                "seeds": len(seeds),
+            }
+        )
+    return summary
+
+
+def _seeded_sweep(settings, seed):
+    return sweep(seed=seed, **settings)
 
 
 def eigenmode_experiment(n=8, kind="cycle", coupling=0.8, amplitude=0.02, duration=12):
