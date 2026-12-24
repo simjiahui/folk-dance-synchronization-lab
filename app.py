@@ -154,6 +154,28 @@ def play(result):
     components.html(player_html(result, theme()), height=540)
 
 
+def real_music():
+    """Links to real folk music and dances, shown on two pages."""
+    st.subheader("Hear the real thing")
+    st.markdown(
+        "The tune in this app was made up by computer to follow the model. It is **not** real "
+        "folk or Balkan music. In many real dances, the beats come in uneven groups of 2 and 3, "
+        "which dancers feel as quick and slow steps:"
+    )
+    st.markdown(
+        "- **Abdala** (Bulgaria), 9 beats, 2+2+2+3: "
+        "[watch the dance](https://www.youtube.com/watch?v=I4efhvr4Fqg)\n"
+        "- **Makedonsko horo** (Bulgaria), 7 beats, 3+2+2: "
+        "[watch the dance](https://www.youtube.com/watch?v=wv8o_x9njBE). You can choose this "
+        "beat grouping in the app.\n"
+        "- **Karşılama** (Turkey), 9 beats, 2+2+2+3: "
+        "[listen to the music](https://www.youtube.com/watch?v=-XKjjcBBbAE)\n"
+        "- **Gankino horo**, a kind of kopanitsa (Bulgaria), 11 beats, 2+2+3+2+2: "
+        "[listen to the music](https://www.youtube.com/watch?v=ftFDlml_zp4), played fast and then "
+        "slowly"
+    )
+
+
 def heading(title, lede):
     st.markdown(f"<h1>{title}</h1><p class='lede'>{lede}</p>", unsafe_allow_html=True)
 
@@ -320,8 +342,8 @@ if page == START:
     st.markdown(f"**What happens:** {scene.notice}")
     if scene.music:
         st.caption(
-            "The tune was made up for this app. It is not real folk or Balkan music. You can "
-            f"find links to the real thing under “{MUSIC}”."
+            "The tune was made up for this app. It is not real folk or Balkan music. There are "
+            "links to the real thing further down this page."
         )
     with st.expander("How to read the picture"):
         st.markdown(
@@ -349,6 +371,7 @@ if page == START:
         "together."
     )
     st.markdown("*Sim Jia Hui*")
+    real_music()
     st.header("Why is this interesting?")
     st.markdown(
         "**Agreeing with your neighbours is not the same as agreeing as a group.** In scene 4, "
@@ -402,8 +425,11 @@ elif page == JOIN:
         "only feel you through your two neighbours, yet the whole circle may follow.\n"
         "3. **Lose them.** Go much faster. At some point they can no longer keep up. If your "
         "hands get tired, let the computer tap for you.\n"
-        "4. **Compete with the music.** Turn the music on and try to lead again.\n"
-        "5. **Break a wave.** Sometimes the circle gets stuck in a wave, as in scene 4 on the "
+        "4. **Change the coupling strength** while you dance. It sets how strongly dancers who "
+        "hold hands pull on each other. With a loose grip, the others soon stop following you; "
+        "with a firm one, you can lead them much faster.\n"
+        "5. **Compete with the music.** Turn the music on and try to lead again.\n"
+        "6. **Break a wave.** Sometimes the circle gets stuck in a wave, as in scene 4 on the "
         "start page. Stop tapping for a while. This lets go of your neighbours' hands and "
         "turns the circle into a line, which cannot hold a wave."
     )
@@ -531,25 +557,7 @@ elif page == MUSIC:
                 f"{m.pattern}. Each accent draws dancers towards their stamp. With several "
                 "accents per cycle, the pulls can compete, so dancers may lock on less firmly."
             )
-    # Shown whether or not this dance has music.
-    st.subheader("Hear the real thing")
-    st.markdown(
-        "The tune in this app was made up by computer to follow the model. It is **not** real "
-        "folk or Balkan music. In many real dances, the beats come in uneven groups of 2 and 3, "
-        "which dancers feel as quick and slow steps:"
-    )
-    st.markdown(
-        "- **Abdala** (Bulgaria), 9 beats, 2+2+2+3: "
-        "[watch the dance](https://www.youtube.com/watch?v=I4efhvr4Fqg)\n"
-        "- **Makedonsko horo** (Bulgaria), 7 beats, 3+2+2: "
-        "[watch the dance](https://www.youtube.com/watch?v=wv8o_x9njBE). You can choose this "
-        "beat grouping in the app.\n"
-        "- **Karşılama** (Turkey), 9 beats, 2+2+2+3: "
-        "[listen to the music](https://www.youtube.com/watch?v=-XKjjcBBbAE)\n"
-        "- **Gankino horo**, a kind of kopanitsa (Bulgaria), 11 beats, 2+2+3+2+2: "
-        "[listen to the music](https://www.youtube.com/watch?v=ftFDlml_zp4), played fast and then "
-        "slowly"
-    )
+    real_music()
     if m.kind != "none":
         with st.expander("Exact measurements"):
             table(
