@@ -45,7 +45,8 @@ strongly, and whether there is a shared signal.
 | **Predicting the dance** | Test whether the rest of a dance can be predicted |
 | **The maths, step by step** | Build the equation up from a single dancer |
 
-The tune is original and made in the browser. It is not a traditional melody.
+The tune was made up for this app and is played by the browser. It is not real folk or
+Balkan music; the app links to recordings of the real thing.
 
 ## Findings within the model
 

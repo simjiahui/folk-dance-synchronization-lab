@@ -314,6 +314,11 @@ if page == START:
     result = run_cached(scene_config(scene))
     play(result)
     st.markdown(f"**What happens:** {scene.notice}")
+    if scene.music:
+        st.caption(
+            "The tune was made up for this app. It is not real folk or Balkan music. You can "
+            f"find links to the real thing under “{MUSIC}”."
+        )
     with st.expander("How to read the picture"):
         st.markdown(
             "- **Every dancer repeats one simple movement:** a hop that ends in a stamp. Each "
@@ -468,6 +473,24 @@ elif page == MUSIC:
                 f"{m.pattern}. Each accent draws dancers towards their stamp. With several "
                 "accents per cycle, the pulls can compete, so dancers may lock on less firmly."
             )
+    # Shown whether or not this dance has music.
+    st.subheader("Hear the real thing")
+    st.markdown(
+        "The tune in this app was made up by computer to follow the model. It is **not** real "
+        "folk or Balkan music. In many real dances, the beats come in uneven groups of 2 and 3, "
+        "which dancers feel as quick and slow steps:"
+    )
+    st.markdown(
+        "- **Rachenitsa** (Bulgaria), 7 beats, 2+2+3: "
+        "[watch on YouTube](https://www.youtube.com/watch?v=gpFFGCphtpk). The app has this "
+        "grouping.\n"
+        "- **Karşılama** (Turkey), 9 beats, 2+2+2+3: "
+        "[watch on YouTube](https://www.youtube.com/watch?v=-XKjjcBBbAE)\n"
+        "- **Gankino horo**, a kind of kopanitsa (Bulgaria), 11 beats, 2+2+3+2+2: "
+        "[watch on YouTube](https://www.youtube.com/watch?v=ftFDlml_zp4), played fast and then "
+        "slowly"
+    )
+    if m.kind != "none":
         with st.expander("Exact measurements"):
             table(
                 {
