@@ -365,7 +365,8 @@ if page == START:
         '<div class="note">This is a simplified model, not a recording or a prediction of real '
         "people. Here, dancers who hold hands affect each other equally, whereas a "
         "newcomer copying a senior dancer is more one-sided. Whether real circles get "
-        "stuck in waves is a question it raises, not one it answers. The waves themselves are well known to mathematicians. Sources are under "
+        "stuck in waves is a question it raises, not one it answers. The waves "
+        "themselves are well known to mathematicians. Sources are under "
         "<b>The maths, step by step</b>.</div>",
         unsafe_allow_html=True,
     )
