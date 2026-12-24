@@ -1,37 +1,54 @@
 # Folk Dance Synchronization Lab
 
-**The mathematics of moving together.** An interactive mathematical model, inspired by
-folk dance, of how touch, sight and music can bring a group into step.
+How do dancers fall into step without a leader? This is a small interactive simulation,
+inspired by folk dance, of how touch, sight and music can bring a group together. You
+can watch it, hear it and change it.
 
 **[Try the app](https://folk-dance-synchronization-lab.streamlit.app/)** (it may take a moment to wake up)
 
-[![The app: eight simulated dancers in a circle, with their synchrony over time](docs/screenshots/dance-floor.png)](https://folk-dance-synchronization-lab.streamlit.app/)
+[![The app: eight simulated dancers holding hands in a circle, with their stamps and togetherness over time](docs/screenshots/dance-floor.png)](https://folk-dance-synchronization-lab.streamlit.app/)
 
-Each dancer is a point moving through a repeating cycle. Dancers pull each other into
-step through contact and visual links, while music pulls on everyone. The app lets you
-change the formation, coupling and rhythm, and see what happens.
+Each dancer repeats one simple movement that ends in a stamp. Dancers adjust to the
+people they hold hands with or watch, and music pulls on everyone.
 
 This is an abstract model. It uses no recordings of people and has not been validated
 against human dance.
 
-## What you can explore
+## Why is this interesting?
+
+**Agreeing with your neighbours is not the same as agreeing as a group.** Of 300 simulated
+circles that started at random, 54 got stuck: every dancer stayed fairly close to their two
+neighbours, but the circle as a whole never came together. With shared music, none got stuck.
+
+The same kind of equation is used to study power networks, coordinated vehicles and
+synchronized clocks. A dance circle makes it easy to picture: who is connected to whom, how
+strongly, and whether there is a shared signal.
+
+## What is in the app
 
 | Page | |
 | --- | --- |
-| **Dance Floor** | Play a simulation and export its data |
-| **Rhythm and Entrainment** | Compare steady musical pull with 2+2+3-style accents |
-| **Synchronization Analysis** | Measure group synchrony and recovery from a disturbance |
-| **Network Experiment Studio** | Compare lines, circles and pairs over many random starts |
-| **Forecasting and Mathematical Background** | Test forecasting methods against simple baselines; read the theory |
+| **Start here** | Five short scenes, with sound, and why they matter |
+| **Make your own dance** | Choose the dancers, formation and music; download the data |
+| **Following the music** | See who locks on to the beat, and who lands early or late |
+| **Staying in step** | Compare neighbours with the whole group; recover from a stumble |
+| **Lines, circles and pairs** | Compare formations over many random groups |
+| **Predicting the dance** | Test whether the rest of a dance can be predicted |
+| **The maths, step by step** | Build the equation up from a single dancer |
+
+The tune is original and made in the browser. It is not a traditional melody.
 
 ## Findings within the model
 
-- A closed circle usually synchronizes better than an open line: in 56 of 60 random
-  starts at equal strength per link (0.8), but only 39 of 60 at equal total strength.
-- Once dancers lock to the music, continuing at the known tempo predicts their movement
-  better than the machine-learning forecasters tested here.
+- A circle holding hands can get stuck in a travelling wave (54 of 300 random starts). An
+  open line cannot, and shared music removed the problem in all 300.
+- When dancers start fairly close together, a circle usually gets into step better than an
+  open line: in 56 of 60 groups at equal strength per link (0.8), but only 39 of 60 at equal
+  total strength.
+- Once dancers lock to the music, simply keeping the beat predicts their movement better
+  than the machine-learning methods tested here.
 
-See [the full results](docs/DEMONSTRATIONS.md), with ranges across seeds.
+See [the full results](docs/DEMONSTRATIONS.md), with ranges across random starts.
 
 ## Run it
 

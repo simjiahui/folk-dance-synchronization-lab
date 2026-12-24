@@ -61,6 +61,14 @@ itself validate the model.
   Moreno, Y., & Zhou, C. (2008). Synchronization in complex networks. *Physics
   Reports*, 469, 93–153.
   [doi:10.1016/j.physrep.2008.09.002](https://doi.org/10.1016/j.physrep.2008.09.002)
+- The same model in engineering, including power networks, vehicle coordination and clock
+  synchronization: Dörfler, F., & Bullo, F. (2014). Synchronization in complex networks
+  of phase oscillators: A survey. *Automatica*, 50, 1539–1564.
+  [doi:10.1016/j.automatica.2014.04.012](https://doi.org/10.1016/j.automatica.2014.04.012)
+- Waves (twisted states) on rings and how often they occur: Wiley, D. A., Strogatz,
+  S. H., & Girvan, M. (2006). The size of the sync basin. *Chaos*, 16, 015103; and
+  Delabays, R., Tyloo, M., & Jacquod, P. (2017). The size of the sync basin revisited.
+  *Chaos*, 27, 103109. [doi:10.1063/1.4986156](https://doi.org/10.1063/1.4986156)
 - Reservoir forecasting: Pathak, J., Hunt, B., Girvan, M., Lu, Z., & Ott, E. (2018).
   Model-free prediction of large spatiotemporally chaotic systems from data: A
   reservoir computing approach. *Physical Review Letters*, 120, 024102.

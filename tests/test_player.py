@@ -1,0 +1,62 @@
+import json
+import re
+
+import numpy as np
+import pytest
+from numpy.testing import assert_allclose
+
+from folk_dance_lab.forcing import PATTERNS, Music
+from folk_dance_lab.metrics import neighbor_coherence, order_parameter
+from folk_dance_lab.model import simulate
+from folk_dance_lab.player import player_data, player_html, score, stamps
+from folk_dance_lab.scenes import SCENES, scene_config, stuck_ensemble, winding
+
+
+def test_stamps_are_completed_cycles():
+    t = np.linspace(0, 10, 201)
+    # Dancer 0 completes a cycle every 2 s. Dancer 1 wobbles over one boundary once only.
+    theta = np.column_stack([np.pi * t + 0.1, 2 * np.pi + 0.3 * np.sin(t) - 0.1])
+    first, second = stamps(t, theta)
+    assert_allclose(first, 2 * np.arange(1, 6) - 0.1 / np.pi, atol=1e-9)
+    assert len(second) == 1
+
+
+@pytest.mark.parametrize("pattern", PATTERNS)
+def test_audible_drums_match_simulated_onsets(pattern):
+    m = Music(kind="accent", period=2.8, pattern=pattern)
+    drums = [note[0] for note in score(m, 5.6) if note[1] == "drum"]
+    assert_allclose(drums, np.r_[m.onsets, m.onsets + 1] * 2.8, atol=1e-12)
+    assert score(Music(kind="none"), 10) == []
+
+
+def test_player_receives_simulation_values():
+    result = simulate(scene_config(SCENES[2]))
+    data = player_data(result)
+    assert_allclose(data["phase"], result.theta, atol=6e-4)
+    assert_allclose(data["sync"], order_parameter(result.theta), atol=6e-5)
+    assert len(data["hands"]) == 8
+    page = player_html(result, {"bg": "#fff", "dark": False})
+    embedded = json.loads(re.search(r"const D = (.*), C = ", page)[1])
+    assert embedded == data
+
+
+def test_scenes_do_what_their_captions_say():
+    runs = [simulate(scene_config(scene)) for scene in SCENES]
+    alone, hands, stumble, stuck, freed = [order_parameter(r.theta) for r in runs]
+    t = runs[0].t
+    assert alone.max() < 0.9 and alone[t > 18].mean() < 0.5
+    assert hands[0] < 0.3 and hands[t > 6].min() > 0.95
+    after = runs[2].t
+    assert stumble[(after > 8) & (after < 10)].min() > 0.95
+    assert stumble[np.searchsorted(after, 10.0)] < 0.85 and stumble[after > 13].min() > 0.95
+    assert stuck[t > 5].max() < 0.5
+    assert abs(winding(runs[3].theta[-1])) == 1
+    assert neighbor_coherence(runs[3].theta, runs[3].config.h)[-1] > 0.6
+    assert freed[t > 6].min() > 0.95 and winding(runs[4].theta[-1]) == 0
+
+
+def test_stuck_ensemble_counts():
+    report = stuck_ensemble([4, 11])
+    assert report["circle"]["stuck_in_wave"] == 1
+    assert report["circle_with_music"]["stuck_in_wave"] == 0
+    assert report["line"]["stuck_in_wave"] == 0

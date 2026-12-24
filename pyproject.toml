@@ -21,6 +21,9 @@ dev = ["pytest==8.3.5", "ruff==0.11.13", "playwright==1.51.0"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+folk_dance_lab = ["player.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
