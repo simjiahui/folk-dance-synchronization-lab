@@ -32,15 +32,11 @@
 </div>
 <script>
 const D = /*DATA*/null, C = /*COLORS*/null;
-const $ = id => document.getElementById(id);
-const canvas = $("stage"), g = canvas.getContext("2d"), N = D.phase[0].length, TAU = 2 * Math.PI;
-const color = i => `hsl(${(i * 360 / N + 20) % 360} 62% ${C.dark ? 64 : 45}%)`;
-let playing = false, position = 0, startedAt = 0, audio = null, bus = null, queued = 0;
+const N = D.phase[0].length;
+/*STAGE*/
+let playing = false, position = 0, startedAt = 0, queued = 0;
 
 $("seek").max = D.duration;
-document.documentElement.style.colorScheme = C.dark ? "dark" : "light";
-document.body.style.background = C.bg;
-document.body.style.color = C.text;
 if (!D.notes.length) { $("music").checked = false; $("music").disabled = true;
   $("musicLabel").lastChild.textContent = " No music in this dance"; }
 
@@ -57,32 +53,8 @@ const events = D.notes.map(n => ({time: n[0], kind: n[1], value: n[2], loud: n[3
 D.stamps.forEach((list, i) => list.forEach(time => events.push({time, kind: "stamp", value: i, loud: 1})));
 events.sort((a, b) => a.time - b.time);
 
-function tone(at, type, from, to, length, loud) {
-  const o = audio.createOscillator(), v = audio.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(from, at);
-  o.frequency.exponentialRampToValueAtTime(to, at + length);
-  v.gain.setValueAtTime(0.0001, at);
-  v.gain.exponentialRampToValueAtTime(Math.max(0.0002, loud), at + 0.006);
-  v.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  o.connect(v).connect(bus);
-  o.start(at); o.stop(at + length + 0.02);
-}
 function sound(e, at) {
-  if (e.kind === "stamp") {
-    if (!$("feet").checked) return;
-    const pitch = 190 * Math.pow(2, [0, 3, 5, 7, 10][e.value % 5] / 12);
-    tone(at, "triangle", pitch * 1.6, pitch, 0.09, 0.75 / Math.sqrt(N));
-    return;
-  }
-  if (!$("music").checked || e.loud <= 0) return;
-  if (e.kind === "drum") tone(at, "sine", e.value ? 150 : 115, e.value ? 80 : 50, 0.28, 0.5 * Math.min(1.3, e.loud));
-  if (e.kind === "tick") tone(at, "square", 2100, 1500, 0.025, 0.025);
-  if (e.kind === "tune") {
-    const f = 440 * Math.pow(2, (e.value - 69) / 12);
-    tone(at, "triangle", f, f, 0.42, 0.15);
-    tone(at, "sawtooth", f * 1.003, f * 1.003, 0.2, 0.022);
-  }
+  if (e.kind === "stamp" ? $("feet").checked : $("music").checked) instrument(e, at);
 }
 function schedule() {
   if (!playing || !audio) return;
@@ -93,14 +65,6 @@ function schedule() {
   }
 }
 setInterval(schedule, 60);
-
-function newBus() {
-  if (bus) bus.disconnect();   // Drops anything already scheduled.
-  bus = audio.createGain();
-  bus.gain.value = Number($("volume").value);
-  const limiter = audio.createDynamicsCompressor();
-  bus.connect(limiter).connect(audio.destination);
-}
 
 // ---- Transport ---------------------------------------------------------------------
 const playhead = () => playing ? Math.min(D.duration, (performance.now() - startedAt) / 1000) : position;
@@ -140,37 +104,6 @@ function frame() {
 }
 
 // ---- Drawing -----------------------------------------------------------------------
-function dancer(x, y, size, i, phase, landed) {
-  // One hop per cycle: feet touch the ground when the phase completes a full turn.
-  const hop = Math.abs(Math.sin(phase / 2)), sway = Math.sin(phase) * size * 0.1;
-  const squash = landed < 0.16 ? 1 - landed / 0.16 : 0;
-  const foot = y - hop * size * 0.42, hip = foot - size * (0.42 - 0.08 * squash);
-  const neck = hip - size * 0.42, head = neck - size * 0.17, bend = hop * size * 0.16;
-  g.fillStyle = C.dark ? "rgba(0,0,0,.35)" : "rgba(40,60,60,.15)";
-  g.beginPath(); g.ellipse(x, y + 2, size * (0.3 - hop * 0.1), size * 0.08, 0, 0, TAU); g.fill();
-  if (landed < 0.45) {
-    const s = landed / 0.45;
-    g.strokeStyle = color(i); g.globalAlpha = 1 - s; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(x, y + 2, size * (0.3 + 0.5 * s), size * (0.09 + 0.15 * s), 0, 0, TAU);
-    g.stroke(); g.globalAlpha = 1;
-  }
-  g.strokeStyle = g.fillStyle = color(i);
-  g.lineCap = g.lineJoin = "round"; g.lineWidth = size * 0.1;
-  g.beginPath();
-  g.moveTo(x - size * 0.13, foot); g.lineTo(x - size * 0.12 - bend * 0.3, (foot + hip) / 2); g.lineTo(x + sway * 0.5, hip);
-  g.lineTo(x + size * 0.12 + bend, (foot + hip) / 2); g.lineTo(x + size * 0.13, foot - bend * 0.8);
-  g.stroke();
-  g.lineWidth = size * 0.2;
-  g.beginPath(); g.moveTo(x + sway * 0.5, hip); g.lineTo(x + sway, neck + size * 0.06); g.stroke();
-  g.beginPath(); g.arc(x + sway, head, size * 0.14, 0, TAU); g.fill();
-  g.fillStyle = C.bg; g.font = `700 ${Math.round(size * 0.17)}px system-ui`;
-  g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(i + 1, x + sway, head + 1);
-  return {x: x + sway, y: neck + size * 0.12};
-}
-function text(s, x, y, size, fill, align = "left", weight = 400) {
-  g.fillStyle = fill; g.font = `${weight} ${size}px "Source Sans Pro", system-ui, sans-serif`;
-  g.textAlign = align; g.textBaseline = "alphabetic"; g.fillText(s, x, y);
-}
 function floor(x0, y0, w, h, time) {
   const [a, b, s] = locate(time), rx = w * 0.38, ry = h * 0.23, cx = x0 + w / 2, cy = y0 + h * 0.67;
   const size = Math.min(h * 0.24, w * 0.19) * Math.min(1, Math.sqrt(10 / N));

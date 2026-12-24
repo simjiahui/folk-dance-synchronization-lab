@@ -76,3 +76,7 @@ def test_comparison_and_maths():
     by_label(at.radio, "Pages").set_value("The maths, step by step").run()
     by_label(at.slider, "How far apart they start (% of a cycle)").set_value(50).run()
     assert not at.exception
+
+
+def test_join_the_circle():
+    app("Join the circle")

@@ -4,11 +4,13 @@ import re
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
+from scipy.integrate import solve_ivp
 
 from folk_dance_lab.forcing import PATTERNS, Music
 from folk_dance_lab.metrics import neighbor_coherence, order_parameter
-from folk_dance_lab.model import simulate
-from folk_dance_lab.player import player_data, player_html, score, stamps
+from folk_dance_lab.model import Simulation, simulate
+from folk_dance_lab.networks import contact_graph, visual_graph
+from folk_dance_lab.player import circle_html, player_data, player_html, score, stamps
 from folk_dance_lab.scenes import SCENES, scene_config, stuck_ensemble, winding
 
 
@@ -60,3 +62,44 @@ def test_stuck_ensemble_counts():
     assert report["circle"]["stuck_in_wave"] == 1
     assert report["circle_with_music"]["stuck_in_wave"] == 0
     assert report["line"]["stuck_in_wave"] == 0
+
+
+@pytest.mark.parametrize("others", [3, 7])
+def test_limit_for_leading_a_circle(others):
+    # Phases relative to a steady leader who holds hands with the first and last dancer.
+    k = 1.5
+
+    def drift(difference):
+        def rhs(_, x):
+            ring = np.r_[0, x, 0]
+            return -difference + k * (np.sin(ring[:-2] - x) + np.sin(ring[2:] - x))
+
+        x = solve_ivp(rhs, (0, 200), np.zeros(others), t_eval=[100, 200], rtol=1e-8).y
+        return abs(x[others // 2, 1] - x[others // 2, 0]) / (2 * np.pi)
+
+    limit = 2 * k / others
+    for sign in (-1, 1):
+        assert drift(sign * 0.98 * limit) < 0.01
+        assert drift(sign * 1.02 * limit) > 1
+
+
+def test_circle_page_is_complete():
+    page = circle_html({"bg": "#fff", "dark": False})
+    assert not re.search(r"/\*(DATA|COLORS|STAGE)\*/", page)
+    data = json.loads(re.search(r"const D = (.*), C = ", page)[1])
+    assert data["notes"] and max(note[0] for note in data["notes"]) < data["loop"]
+
+
+def test_letting_go_frees_a_circle_from_its_wave():
+    # The other seven, left as an open line in a wave at the page's default pull.
+    n, k = 7, 1.5
+    line = Simulation(
+        contact_graph(n, "path"),
+        visual_graph(n),
+        np.full(n, 2 * np.pi / 2.1),
+        2 * np.pi * np.arange(1, 8) / 8,
+        kh=k,
+        duration=10,
+    )
+    r = order_parameter(simulate(line).theta)
+    assert r[0] < 0.2 and r[-1] > 0.9

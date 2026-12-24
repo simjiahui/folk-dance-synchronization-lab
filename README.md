@@ -38,6 +38,7 @@ strongly, and whether there is a shared signal.
 | Page | |
 | --- | --- |
 | **Start here** | Five short scenes, with sound, and why they matter |
+| **Join the circle** | Become one of the dancers by tapping along, or try to lead the others |
 | **Make your own dance** | Choose the dancers, formation and music; download the data |
 | **Following the music** | See who locks on to the beat, and who lands early or late |
 | **Staying in step** | Compare neighbours with the whole group; recover from a stumble |
@@ -55,6 +56,8 @@ Balkan music; the app links to recordings of the real thing.
 - When dancers start fairly close together, a circle usually gets into step better than an
   open line: in 56 of 60 groups at equal strength per link (0.8), but only 39 of 60 at equal
   total strength.
+- One steady leader in a circle of N identical dancers can pull the others along only if the
+  difference in pace is below 2K/(N − 1): the larger the circle, the gentler the lead.
 - Once dancers lock to the music, simply keeping the beat predicts their movement better
   than the machine-learning methods tested here.
 

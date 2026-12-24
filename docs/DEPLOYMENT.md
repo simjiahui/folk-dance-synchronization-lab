@@ -8,7 +8,7 @@ A static site such as GitHub Pages can link to it but cannot run it.
 1. Create an app from this repository, choosing the branch and `app.py`.
 2. Select Python **3.12** in the advanced settings. `requirements.txt` installs the
    package and its pinned dependencies. No secrets, database or data files are needed.
-3. After deploying, check all seven pages, Play/Pause with sound, a download, a sweep and a
+3. After deploying, check all eight pages, Play/Pause with sound, a download, a sweep and a
    forecast in the deployed app.
 
 ## Compute limits

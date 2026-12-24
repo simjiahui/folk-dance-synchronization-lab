@@ -42,5 +42,16 @@ For two identical oscillators with one edge K, delta'= -2K sin(delta), and
 For one music-forced oscillator psi=theta-phi_m satisfies
  psi'=omega-Omega-F*sin(psi). Stable 1:1 locking exists for |omega-Omega|<F.
 
+Join the circle: dancer 0 is the visitor with phase Omega*t, unaffected by the others.
+For identical omega, contact cycle and no music, dancers i=1..m (m=N-1) satisfy
+theta'_i=omega+K sin(theta_{i-1}-theta_i)+K sin(theta_{i+1}-theta_i), indices mod N.
+With g_i=K sin(theta_{i+1}-theta_i), locking needs g_i-g_{i-1}=Omega-omega, hence
+m(Omega-omega)=g_m-g_0 and |Omega-omega|<=2K/m. For strict inequality,
+g_i=(i-m/2)(Omega-omega) with gaps arcsin(g_i/K) closes with zero winding and is
+stable, because every gap lies within pi/2 and the grounded Laplacian is positive
+definite. This is a local statement. The page integrates these equations with Heun
+steps of at most 5 ms; a visitor's phase is interpolated between taps, so the bound
+is exact only for a perfectly steady leader.
+
 Analytical verification is implemented in tests/test_engine.py. See
 docs/VALIDATION.md for the checks.

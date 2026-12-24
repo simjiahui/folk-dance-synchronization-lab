@@ -1,4 +1,4 @@
-"""Animated dance floor with sound, drawn in the browser from a computed simulation.
+"""Browser pages with animation and sound: the dance player and "Join the circle".
 
 Dancer motion and stamps come from the simulated phases. The tune is an original
 pattern synthesized in the browser; it follows the simulated musical cycle.
@@ -9,7 +9,7 @@ from importlib.resources import files
 
 import numpy as np
 
-from .forcing import PATTERNS
+from .forcing import PATTERNS, Music
 from .metrics import order_parameter
 
 # Scale steps above D for a four-cycle tune; None is a rest.
@@ -87,9 +87,28 @@ def player_data(result):
     }
 
 
-def player_html(result, colors):
-    """Self-contained page; colors gives bg, panel, text, muted and border."""
-    page = files(__package__).joinpath("player.html").read_text(encoding="utf-8")
-    return page.replace("/*DATA*/null", json.dumps(player_data(result), allow_nan=False)).replace(
+def _page(name, data, colors):
+    """Self-contained page; colors gives bg, panel, text, muted, border and dark."""
+    folder = files(__package__)
+    page = folder.joinpath(name).read_text(encoding="utf-8")
+    page = page.replace("/*STAGE*/", folder.joinpath("stage.js").read_text(encoding="utf-8"))
+    return page.replace("/*DATA*/null", json.dumps(data, allow_nan=False)).replace(
         "/*COLORS*/null", json.dumps(colors)
     )
+
+
+def player_html(result, colors):
+    return _page("player.html", player_data(result), colors)
+
+
+def circle_html(colors, dancers=8, period=2.1):
+    """The visitor is dancer 1; the others are simulated live in the browser."""
+    tune = Music(kind="entrainment", period=period)
+    loop = 4 * period
+    data = {
+        "dancers": dancers,
+        "period": period,
+        "notes": score(tune, loop - 1e-9),
+        "loop": loop,
+    }
+    return _page("circle.html", data, colors)

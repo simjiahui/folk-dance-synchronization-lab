@@ -29,7 +29,8 @@ python examples/browser_smoke.py
 | Exports | JSON and NPZ re-run to the same result; CSV round trip |
 | Start-page scenes | Each does what its caption says |
 | Animation and sound | Player receives the simulated phases; stamps fall on completed cycles; drum beats match the model's accents |
-| App | All seven pages and main actions, in a simulated and a real browser |
+| Join the circle | Limit for leading others checked in the package and in the browser code; taps and sound in a real browser |
+| App | All eight pages and main actions, in a simulated and a real browser |
 
 These checks show that the software solves its equations correctly. They do not show
 that the equations describe human dancers; see [research context](RESEARCH.md).

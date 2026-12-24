@@ -41,6 +41,25 @@ increased synchrony, with no evidence of an interaction, but mostly through diff
 movements: front-to-back for music, sideways and hand movements for the partner.
 Vertical bounce responded to both.
 
+### Oscillator models of human groups
+
+- Alderisio, F., Fiore, G., Salesse, R. N., Bardy, B. G., & di Bernardo, M. (2017).
+  Interaction patterns and individual dynamics shape the way we move in synchrony.
+  *Scientific Reports*, 7, 6846.
+  [Full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC5533803/). Two groups of seven people
+  coordinated hand movements while seeing everyone, two neighbours in a ring, a line, or
+  one central person. Coordination depended on this pattern and on how similar the
+  individuals were. Networks of oscillators captured the results well.
+- Shahal, S., et al. (2020). Synchronization of complex human networks. *Nature
+  Communications*, 11. [doi:10.1038/s41467-020-17540-7](https://doi.org/10.1038/s41467-020-17540-7).
+  Violinists heard each other through controlled links and delays. Players changed their
+  tempo and ignored conflicting signals, which the basic Kuramoto model does not include.
+- Shniderman, E., et al. (2024). How synchronized human networks escape local minima. *Nature
+  Communications*, 15, 9298.
+  [doi:10.1038/s41467-024-53540-7](https://doi.org/10.1038/s41467-024-53540-7). Violinists
+  linked in a one-way ring moved from playing together into waves as the delay between
+  them was increased. The waves in this app arise without delays, from the starting positions.
+
 ### What this means for the model
 
 | Model choice | Relation to these studies |
@@ -70,6 +89,9 @@ itself validate the model.
   synchronization: Dörfler, F., & Bullo, F. (2014). Synchronization in complex networks
   of phase oscillators: A survey. *Automatica*, 50, 1539–1564.
   [doi:10.1016/j.automatica.2014.04.012](https://doi.org/10.1016/j.automatica.2014.04.012)
+- One leader driving others on rings and chains: Radicchi, F., & Meyer-Ortmanns, H. (2006).
+  Entrainment of coupled oscillators on regular networks by pacemakers. *Physical Review
+  E*, 73, 036218. [arXiv:cond-mat/0603346](https://arxiv.org/abs/cond-mat/0603346)
 - Waves (twisted states) on rings and how often they occur: Wiley, D. A., Strogatz,
   S. H., & Girvan, M. (2006). The size of the sync basin. *Chaos*, 16, 015103; and
   Delabays, R., Tyloo, M., & Jacquod, P. (2017). The size of the sync basin revisited.

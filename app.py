@@ -26,14 +26,15 @@ from folk_dance_lab.metrics import (
 )
 from folk_dance_lab.model import Kick, Simulation, simulate
 from folk_dance_lab.networks import contact_graph, coupling_matrix, laplacian, visual_graph
-from folk_dance_lab.player import player_html
+from folk_dance_lab.player import circle_html, player_html
 from folk_dance_lab.plots import GOLD, TEAL, series, style
 from folk_dance_lab.scenes import SCENES, scene_config
 
 st.set_page_config(page_title="Folk Dance Synchronization Lab", page_icon="◉", layout="wide")
 ROOT = Path(__file__).parent
-START, FLOOR, MUSIC, STEP, COMPARE, PREDICT, MATHS = PAGES = [
+START, JOIN, FLOOR, MUSIC, STEP, COMPARE, PREDICT, MATHS = PAGES = [
     "Start here",
+    "Join the circle",
     "Make your own dance",
     "Following the music",
     "Staying in step",
@@ -145,9 +146,12 @@ def table(columns):
     )
 
 
+def theme():
+    return {"bg": bg, "panel": panel, "text": text, "muted": muted, "border": border, "dark": dark}
+
+
 def play(result):
-    theme = {"bg": bg, "panel": panel, "text": text, "muted": muted, "border": border, "dark": dark}
-    components.html(player_html(result, theme), height=540)
+    components.html(player_html(result, theme()), height=540)
 
 
 def heading(title, lede):
@@ -370,17 +374,71 @@ if page == START:
         '<div class="note">This is a simplified model, not a recording or a prediction of real '
         "people. Here, dancers who hold hands affect each other equally, whereas a "
         "newcomer copying a senior dancer is more one-sided. Whether real circles get "
-        "stuck in waves is a question it raises, not one it answers. The waves "
-        "themselves are well known to mathematicians. Sources are under "
+        "stuck in waves is a question it raises, not one it answers, although waves like these "
+        "have been seen among violinists linked in a ring who heard each other with a delay. "
+        "The waves themselves are well known to mathematicians. Sources are under "
         "<b>The maths, step by step</b>.</div>",
         unsafe_allow_html=True,
     )
     st.header("Where to go next")
     st.markdown(
+        f"- **{JOIN}:** become one of the dancers yourself.\n"
         f"- **{FLOOR}:** choose the dancers, formation and music yourself.\n"
         f"- **{COMPARE}:** see which formation gets into step best.\n"
         f"- **{MATHS}:** build up the equation from a single dancer."
     )
+
+elif page == JOIN:
+    heading(
+        "Join the circle",
+        "You are one of eight dancers. The other seven are simulated and respond to you as you "
+        "tap. Can you get into step with them? Can you get them to follow you?",
+    )
+    components.html(circle_html(theme()), height=700, scrolling=True)
+    st.subheader("Things to try")
+    st.markdown(
+        "1. **Join in.** Watch and listen first, then tap each time the others stamp.\n"
+        "2. **Lead them.** Once you are together, slowly speed up or slow down. The others can "
+        "only feel you through your two neighbours, yet the whole circle may follow.\n"
+        "3. **Lose them.** Go much faster. At some point they can no longer keep up. If your "
+        "hands get tired, let the computer tap for you.\n"
+        "4. **Compete with the music.** Turn the music on and try to lead again.\n"
+        "5. **Break a wave.** Sometimes the circle gets stuck in a wave, as in scene 4 on the "
+        "start page. Stop tapping for a while. This lets go of your neighbours' hands and "
+        "turns the circle into a line, which cannot hold a wave."
+    )
+    st.caption("Your taps stay in your browser. Nothing is recorded or sent.")
+    st.subheader("How fast can you lead them?")
+    st.markdown(
+        "There is an exact limit. Suppose the other dancers share the same natural pace, "
+        "$\\omega$, and you keep a steady pace, $\\Omega$, whatever they do. In a circle of $N$ "
+        "dancers without music, they can follow you when"
+    )
+    st.latex(r"|\Omega-\omega|<\frac{2K}{N-1}")
+    st.markdown(
+        "**Why?** To change pace, every dancer needs a pull from their neighbours, and all of it "
+        "has to come from you. You have two hands, and each can pull with strength at most $K$. "
+        "That total, $2K$, is shared among $N-1$ dancers. So the more dancers there are, the "
+        "more gently you have to lead."
+    )
+    with st.expander("Proof"):
+        st.markdown(
+            "Number the others $1,\\dots,m$ with $m=N-1$, and let "
+            "$\\theta_0=\\theta_{m+1}$ be you. Write $g_i=K\\sin(\\theta_{i+1}-\\theta_i)$ for "
+            "$i=0,\\dots,m$. If everyone keeps your pace, then "
+            "$\\Omega-\\omega=g_i-g_{i-1}$ for each $i=1,\\dots,m$. Adding these up gives "
+            "$m(\\Omega-\\omega)=g_m-g_0$. Since $|g_i|\\le K$, this requires "
+            "$|\\Omega-\\omega|\\le 2K/m$.\n\n"
+            "Conversely, if $|\\Omega-\\omega|<2K/m$, take $g_i=(i-m/2)(\\Omega-\\omega)$ and gaps "
+            "$\\arcsin(g_i/K)$. These are antisymmetric, so they add up to zero around the "
+            "circle, as they must. Every gap is smaller than a quarter of a cycle, so the "
+            "linearization is minus a graph Laplacian with positive weights and one dancer (you) "
+            "held fixed. All its eigenvalues are negative, so the state is stable.\n\n"
+            "The result is local: from some starting positions, the circle can settle into a wave "
+            "instead. Oscillators driven by one leader, or *pacemaker*, on rings and chains were "
+            "studied by Radicchi and Meyer-Ortmanns (2006); see the sources under "
+            f"**{MATHS}**."
+        )
 
 elif page == FLOOR:
     heading(
@@ -481,13 +539,15 @@ elif page == MUSIC:
         "which dancers feel as quick and slow steps:"
     )
     st.markdown(
-        "- **Rachenitsa** (Bulgaria), 7 beats, 2+2+3: "
-        "[watch on YouTube](https://www.youtube.com/watch?v=gpFFGCphtpk). The app has this "
-        "grouping.\n"
+        "- **Abdala** (Bulgaria), 9 beats, 2+2+2+3: "
+        "[watch the dance](https://www.youtube.com/watch?v=I4efhvr4Fqg)\n"
+        "- **Makedonsko horo** (Bulgaria), 7 beats, 3+2+2: "
+        "[watch the dance](https://www.youtube.com/watch?v=wv8o_x9njBE). You can choose this "
+        "beat grouping in the app.\n"
         "- **Karşılama** (Turkey), 9 beats, 2+2+2+3: "
-        "[watch on YouTube](https://www.youtube.com/watch?v=-XKjjcBBbAE)\n"
+        "[listen to the music](https://www.youtube.com/watch?v=-XKjjcBBbAE)\n"
         "- **Gankino horo**, a kind of kopanitsa (Bulgaria), 11 beats, 2+2+3+2+2: "
-        "[watch on YouTube](https://www.youtube.com/watch?v=ftFDlml_zp4), played fast and then "
+        "[listen to the music](https://www.youtube.com/watch?v=ftFDlml_zp4), played fast and then "
         "slowly"
     )
     if m.kind != "none":

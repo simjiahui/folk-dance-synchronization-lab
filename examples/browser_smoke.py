@@ -17,6 +17,7 @@ from folk_dance_lab.io import import_json
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "docs/screenshots"
 PAGES = [
+    "Join the circle",
     "Make your own dance",
     "Following the music",
     "Staying in step",
@@ -79,6 +80,34 @@ def main():
         for name in PAGES:
             page.get_by_test_id("stSidebar").get_by_text(name, exact=True).click()
             settled(page)
+            if name == "Join the circle":
+                frame = page.locator('iframe[title="st.iframe"]').element_handle().content_frame()
+                frame.wait_for_function("window.circle")
+                # The limit for leading the others, in the code that visitors run.
+                for sign in (-1, 1):
+                    inside, outside = (
+                        frame.evaluate(
+                            "([x, k]) => circle.drift(x * circle.reach(k), k, 200)", [sign * s, 1.5]
+                        )
+                        for s in (0.95, 1.05)
+                    )
+                    assert inside < 0.01 and outside > 1, (inside, outside)
+                button = frame.locator("#tap")
+                button.click()
+                for _ in range(4):
+                    page.wait_for_timeout(600)
+                    page.keyboard.press("Space")
+                state = frame.evaluate("circle.state()")
+                assert state["taps"] == 4 and state["audio"] == "running", state
+                page.wait_for_timeout(500)  # Faster repeats count as accidental.
+                button.click()
+                assert frame.evaluate("circle.state()")["taps"] == 5
+                frame.get_by_label("Tap for me").check()
+                frame.locator("#music").check()
+                page.wait_for_timeout(6000)
+                assert frame.evaluate("circle.state()")["taps"] >= 3
+                if args.screenshots:
+                    page.screenshot(path=str(SHOTS / "join.png"))
             if name == "Make your own dance":
                 page.get_by_text("Download this dance").click()
                 for label in ("Trajectory CSV", "Complete run NPZ", "Complete run JSON"):
