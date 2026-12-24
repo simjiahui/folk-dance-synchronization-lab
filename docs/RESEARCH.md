@@ -61,6 +61,11 @@ itself validate the model.
   Moreno, Y., & Zhou, C. (2008). Synchronization in complex networks. *Physics
   Reports*, 469, 93–153.
   [doi:10.1016/j.physrep.2008.09.002](https://doi.org/10.1016/j.physrep.2008.09.002)
+- The onset of synchrony with infinitely many oscillators: Chiba, H. (2015). A proof of the
+  Kuramoto conjecture for a bifurcation structure of the infinite-dimensional Kuramoto
+  model. *Ergodic Theory and Dynamical Systems*, 35(3), 762–834.
+  [doi:10.1017/etds.2013.68](https://doi.org/10.1017/etds.2013.68). That setting has
+  everyone linked to everyone; the small networks here are different.
 - The same model in engineering, including power networks, vehicle coordination and clock
   synchronization: Dörfler, F., & Bullo, F. (2014). Synchronization in complex networks
   of phase oscillators: A survey. *Automatica*, 50, 1539–1564.
@@ -80,6 +85,8 @@ mathematical notes and checked by the tests.
 ## Limits
 
 - No biomechanics, choreography, reaction delays, changing attention or random noise.
+- Links between dancers are equally strong in both directions. A newcomer copying a senior
+  dancer would be better described by a one-way or unequal link.
 - Visual links are prescribed, not derived from where dancers stand or look.
 - The response to musical accents is an assumed curve, not a measured one. The
   2+2+3, 2+3+2 and 3+2+2 patterns are onset groupings, not named dances.

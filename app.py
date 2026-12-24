@@ -324,6 +324,22 @@ if page == START:
             "movement, and near 0% when they are spread evenly around it.\n"
             "- **The gold lines** are held hands."
         )
+    st.header("Where the idea came from")
+    st.markdown(
+        "I started folk dancing in the spring of 2024. We do dances from Bulgaria, Turkey, "
+        "Romania, Hungary and other countries, and in many of them we hold hands, link pinkies "
+        "or even hold each other's belts. Every year, new members join who don't know the dances "
+        "yet, and they tend to copy a senior dancer next to them."
+    )
+    st.markdown(
+        "That reminded me of the Kuramoto model, in which many oscillators, each with its own "
+        "rhythm, pull on one another. At the time I was doing my master's under Prof. Hayato "
+        "Chiba, who [proved the Kuramoto conjecture](https://doi.org/10.1017/etds.2013.68): "
+        "Kuramoto's prediction of how synchrony appears in a group of infinitely many "
+        "oscillators as the pull between them grows. This app is my way of putting the two "
+        "together."
+    )
+    st.markdown("*Sim Jia Hui*")
     st.header("Why is this interesting?")
     st.markdown(
         "**Agreeing with your neighbours is not the same as agreeing as a group.** In scene 4, "
@@ -347,8 +363,9 @@ if page == START:
     )
     st.markdown(
         '<div class="note">This is a simplified model, not a recording or a prediction of real '
-        "people. Whether real circles get stuck in waves is a question it raises, not one it "
-        "answers. The waves themselves are well known to mathematicians. Sources are under "
+        "people. Here, dancers who hold hands affect each other equally, whereas a "
+        "newcomer copying a senior dancer is more one-sided. Whether real circles get "
+        "stuck in waves is a question it raises, not one it answers. The waves themselves are well known to mathematicians. Sources are under "
         "<b>The maths, step by step</b>.</div>",
         unsafe_allow_html=True,
     )

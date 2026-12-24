@@ -14,6 +14,15 @@ people they hold hands with or watch, and music pulls on everyone.
 This is an abstract model. It uses no recordings of people and has not been validated
 against human dance.
 
+## Where the idea came from
+
+I started folk dancing in the spring of 2024. In many of our dances, from Bulgaria, Turkey,
+Romania, Hungary and elsewhere, we hold hands, link pinkies or even hold each other's belts.
+New members tend to copy a senior dancer next to them, which reminded me of the coupled
+oscillators in the Kuramoto model. At the time I was doing my master's under Prof. Hayato
+Chiba, who [proved the Kuramoto conjecture](https://doi.org/10.1017/etds.2013.68) about how
+synchrony appears in infinitely large groups of oscillators.
+
 ## Why is this interesting?
 
 **Agreeing with your neighbours is not the same as agreeing as a group.** Of 300 simulated
