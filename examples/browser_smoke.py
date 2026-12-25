@@ -58,6 +58,7 @@ def main():
 
         # Play, sound scheduling, pause and seeking on a scene with music.
         page.get_by_text("Scene 3: Someone stumbles", exact=True).click()
+        page.get_by_text("Now with music as well.").wait_for()  # The new scene has loaded.
         settled(page)
         frame = player(page)
         state = "window.playerState"
@@ -123,6 +124,13 @@ def main():
                     assert info.value.failure() is None
                 info.value.save_as(Path(temporary) / "run.json")
                 assert import_json((Path(temporary) / "run.json").read_bytes()).theta.shape[1] == 8
+            if name == "The maths, step by step":
+                page.get_by_text("Complete equations, assumptions and accuracy").click()
+                page.get_by_role("heading", name="Leading a circle").wait_for()
+                shown = page.get_by_test_id("stMain")
+                assert shown.locator(".katex").count() > 80
+                assert shown.locator(".katex-error").count() == 0
+                assert "$" not in shown.inner_text(), "A formula is shown as source text"
             if name == "Lines, circles and pairs":
                 page.get_by_role("button", name="Compare formations").click()
                 page.get_by_text("All numbers").wait_for(timeout=60000)
