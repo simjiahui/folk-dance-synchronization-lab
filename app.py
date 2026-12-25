@@ -307,6 +307,9 @@ background:{panel}!important;color:{text}!important;}}
 [data-testid="stSidebar"] [data-baseweb="select"] * {{color:{text};}}
 [data-testid="stBaseButton-secondary"] {{background:{panel};color:{text};}}
 [data-testid="stBaseButton-primary"] p {{color:#ffffff;}}
+/* Wide formulas scroll sideways on phones. */
+.katex-display {{overflow-x:auto;overflow-y:hidden;padding:.3rem 0;}}
+[data-testid="stMarkdownContainer"] :is(th,td) {{border-color:{border}!important;}}
 .footer a {{color:{link};}}
 .note {{border-left:2px solid #16b8a6;padding:8px 16px;color:{muted};
 font-size:.88rem;line-height:1.6;}}
