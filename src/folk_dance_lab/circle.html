@@ -60,28 +60,6 @@ const N = D.dancers, OTHERS = N - 1;
 const W = TAU / D.period, WINDOW = 12;   // Everyone else's natural pace; seconds shown.
 const wrap = x => x - TAU * Math.round(x / TAU);
 
-// ---- The model ---------------------------------------------------------------------
-// theta[0] is you. me is your phase, or null while you are not dancing (then you hold no hands).
-function rates(theta, me, K, F, beat) {
-  return theta.map((x, i) => {
-    if (i === 0) return 0;
-    let pull = 0;
-    for (const j of [i - 1, (i + 1) % N])
-      if (j !== 0) pull += Math.sin(theta[j] - x);
-      else if (me !== null) pull += Math.sin(me - x);
-    return W + K * pull + F * Math.sin(beat - x);
-  });
-}
-// Heun's method in steps of at most 5 ms; phase and beat give values at a time.
-function advance(theta, t, dt, phase, K, F, beat) {
-  const steps = Math.ceil(dt / 0.005), h = dt / steps;
-  for (let k = 0; k < steps; k++, t += h) {
-    const a = rates(theta, phase(t), K, F, beat(t));
-    const b = rates(theta.map((x, i) => x + h * a[i]), phase(t + h), K, F, beat(t + h));
-    theta = theta.map((x, i) => x + h * (a[i] + b[i]) / 2);
-  }
-  return theta;
-}
 const reach = K => 2 * K / OTHERS;   // Largest difference in pace the others can follow.
 
 // ---- State -------------------------------------------------------------------------
@@ -174,7 +152,7 @@ function frame(now) {
       interval = every;
     }
     const old = theta;
-    theta = advance(theta, clock, dt, myPhase, K(), $("music").checked ? 0.8 : 0, beat);
+    theta = advance(theta, clock, dt, myPhase, K(), $("music").checked ? 0.8 : 0, beat, W);
     clock += dt;
     for (let i = 1; i < N; i++)
       if (Math.floor(theta[i] / TAU) > Math.floor(old[i] / TAU)) {
@@ -267,7 +245,7 @@ window.circle = {
     const me = t => (W + difference) * t, gap = k => x[OTHERS >> 1] - me(k / 10);
     for (let k = 0; k < seconds * 10; k++) {
       if (k === seconds * 5) half = gap(k);
-      x = advance(x, k / 10, 0.1, me, K, 0, () => 0);
+      x = advance(x, k / 10, 0.1, me, K, 0, null, W);
     }
     return Math.abs(gap(seconds * 10) - half) / TAU;
   },

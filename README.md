@@ -39,6 +39,7 @@ strongly, and whether there is a shared signal.
 | --- | --- |
 | **Start here** | Five short scenes, with sound, and why they matter |
 | **Join the circle** | Become one of the dancers by tapping along, or try to lead the others |
+| **Game: lead the dance** | Only you hear the music. Keep seven dancers in step through your two hands |
 | **Make your own dance** | Choose the dancers, formation and music; download the data |
 | **Following the music** | See who locks on to the beat, and who lands early or late |
 | **Staying in step** | Compare neighbours with the whole group; recover from a stumble |

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lead the dance</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px "Source Sans Pro", system-ui, sans-serif; }
+  .floor { position: relative; margin: 8px 0; }
+  canvas { display: block; width: 100%; height: 450px; border-radius: 12px; }
+  canvas:focus { outline: none; }
+  button { font: inherit; font-weight: 600; border: 1px solid #0f8f82; border-radius: 8px;
+           padding: 9px 14px; background: #0f8f82; color: #fff; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #16b8a6; outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+  #dances { display: flex; flex-wrap: wrap; gap: 6px; }
+  #dances button, .quiet { background: none; color: inherit; }
+  #dances button { flex: 1 1 auto; padding: 6px 10px; }
+  #dances button[aria-pressed=true] { background: #0f8f82; color: #fff; }
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .keys button { padding: 14px 6px; font-size: 17px; touch-action: manipulation; user-select: none;
+                 -webkit-user-select: none; }
+  .keys button.down { filter: brightness(.75); }
+  #left { background: #2467b3; border-color: #2467b3; }
+  #right { background: #a34a17; border-color: #a34a17; }
+  #hands[aria-pressed=true] { background: #7a3fa0; border-color: #7a3fa0; color: #fff; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 2px 0; }
+  label { display: inline-flex; align-items: center; gap: 7px; }
+  input { accent-color: #12a594; }
+  #card { position: absolute; inset: 0; margin: auto; width: min(480px, 94%); height: fit-content;
+          max-height: 98%; overflow: auto; padding: 18px 24px; border-radius: 14px; border: 1px solid #12a594;
+          box-shadow: 0 8px 30px rgba(0, 0, 0, .25); text-align: center; }
+  #card[hidden] { display: none; }
+  #card:focus { outline: none; }
+  #card h2 { margin: 0 0 6px; font-size: 24px; }
+  #card p { margin: 8px 0; line-height: 1.45; }
+  #stars { font-size: 38px; line-height: 1.1; color: #c98a14; }
+  #choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+  @media (max-width: 680px) {
+    canvas { height: 400px; } #card { padding: 12px 14px; font-size: 14px; }
+    .keys button { font-size: 15px; } .key { display: none; }
+    #dances .name { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="dances" role="group" aria-label="Choose a dance"></div>
+<div class="floor">
+  <canvas id="stage" tabindex="-1" role="img" aria-label="Steps to play move towards a ring at the top.
+ Below, you and seven simulated dancers hold hands in a circle. Dancers in step with the music stand in gold light."></canvas>
+  <div id="card" tabindex="-1" role="region" aria-label="Dance information">
+    <h2 id="title"></h2>
+    <div id="stars" role="img"></div>
+    <p id="score"></p>
+    <p id="words"></p>
+    <div id="choices"><button id="go"></button><button id="next" class="quiet">Next dance</button></div>
+  </div>
+</div>
+<div class="keys">
+  <button id="left">Left <span class="key">(←)</span></button>
+  <button id="stamp">Stamp <span class="key">(space)</span></button>
+  <button id="right">Right <span class="key">(→)</span></button>
+  <button id="hands" class="quiet" aria-pressed="false"></button>
+</div>
+<div class="bar">
+  <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+  <label><input id="auto" type="checkbox"> Play the steps for me (no stars)</label>
+  <button id="stop" class="quiet" disabled>Stop</button>
+</div>
+<script>
+const D = /*DATA*/null, C = /*COLORS*/null;
+const N = D.dancers;
+/*STAGE*/
+
+// ---- The dances --------------------------------------------------------------------
+// A step is [position in the musical cycle, key]. Cycles repeat in turn.
+const MIRROR = {left: "right", right: "left", stamp: "stamp"};
+const mirrored = steps => [steps, steps.map(([at, key]) => [at, MIRROR[key]])];
+const EASY = mirrored([[0, "stamp"], [0.5, "right"]]);
+const FULL = mirrored([[0, "stamp"], [0.25, "right"], [0.5, "left"], [0.75, "right"]]);
+const SEVEN = mirrored([[0, "stamp"], [3 / 7, "left"], [5 / 7, "right"]]);
+// pace: seconds per cycle that the others keep on their own; music: the same for the music, at
+// the start and end; K: coupling strength; start: the others' phases relative to the music, in cycles.
+const scattered = [0, 0.22, -0.2, 0.3, 0.1, -0.28, 0.18, -0.12];
+const DANCES = [
+  {name: "First steps", tune: "regular", steps: EASY, cycles: 16, pace: 2.25, music: [2.1, 2.1], K: 2.5,
+   start: scattered, trips: [],
+   intro: "Only you can hear the music. The others feel it through your hands. Step when a mark reaches the ring, and bring everyone into the light.",
+   won: "You touched only two dancers, but they passed the beat on, hand to hand, around the whole circle."},
+  {name: "Faster, faster", tune: "regular", steps: FULL, cycles: 20, pace: 2.1, music: [2.1, 1.85], K: 3.5,
+   start: scattered.map(x => x / 2), trips: [],
+   intro: "The music speeds up, but the others would rather keep their own pace. Stay on the beat and pull them along.",
+   won: "Look who fell behind first: usually the dancers opposite you. Your pull has to pass through everyone in between."},
+  {name: "Slow, quick, quick", tune: "3+2+2", steps: SEVEN, cycles: 18, pace: 2.2, music: [2.1, 2.1], K: 2.5,
+   start: scattered.map(x => x / 2), trips: [[5, 3], [9, 6], [13, 4]],
+   intro: "Seven beats, grouped 3+2+2, as in some Bulgarian dances. Watch out: people will trip. Keep going, and the circle will catch them.",
+   won: "When someone trips, their neighbours are pulled off the beat too, and then everyone recovers together."},
+  {name: "The wave", tune: "regular", steps: EASY, cycles: 20, pace: 2.25, music: [2.1, 2.1], K: 2.5,
+   start: Array.from({length: N}, (_, i) => i / N), trips: [],
+   intro: "Everyone is close to their neighbours, but a wave runs around the circle. Perfect steps will not fix it. Can you find what will? (Look at your hands.)",
+   won: "A wave needs a closed circle. When you let go, the others became a line, and a line cannot hold a wave.",
+   lost: "Hint: a wave needs a closed circle. Let go with the last button or the up arrow, wait until the others agree, then take their hands again."},
+  {name: "The last dance", tune: "3+2+2", steps: SEVEN, cycles: 26, pace: 2.15, music: [2.1, 1.85], K: 3.5,
+   start: Array.from({length: N}, (_, i) => -i / N), trips: [[10, 5], [15, 3], [19, 6]],
+   intro: "Everything at once: a wave, an uneven beat, people tripping, and music that keeps getting faster.",
+   lost: "Deal with the wave first: let go, wait until the others agree, and take their hands again. Then hold a steady beat.",
+   won: "Your two hands kept seven people together. That is a real limit: the larger the circle, the more gently you have to lead."},
+];
+const CLOSE = TAU / 8;                    // In step: within an eighth of a cycle of the music.
+const GOOD = 0.15, PERFECT = 0.07;        // Seconds from the right moment.
+const STARS = [0.35, 0.6, 0.8];            // Shares of the full score.
+const COUNT_IN = 2, LOST = 3;             // Cycles before the first step; misses until you lose the lead.
+
+// ---- The game, without drawing or sound --------------------------------------------
+function newGame(dance) {
+  const [first, last] = dance.music.map(p => 1 / p), length = 2 * dance.cycles / (first + last);
+  const gain = (last - first) / length;
+  const s = {
+    dance, length, theta: dance.start.map(x => TAU * (x - COUNT_IN)), clock: -COUNT_IN * dance.music[0],
+    offset: 0, hands: true, missed: 0, points: 0, streak: 0, best: 0, lit: 0, errors: [], trips: [...dance.trips],
+    // Musical cycles completed at time t, and the reverse. The tempo changes steadily.
+    cycles: t => t < 0 ? t * first : first * t + gain * t * t / 2,
+    time: c => c < 0 || !gain ? c / first : (Math.sqrt(first * first + 2 * gain * c) - first) / gain,
+  };
+  s.notes = Array.from({length: dance.cycles}, (_, c) =>
+    dance.steps[c % 2].map(([at, key]) => ({time: s.time(c + at), key, done: null}))).flat();
+  return s;
+}
+const beat = (s, t) => TAU * s.cycles(t);
+const leading = s => s.missed < LOST;
+// Your phase is where your steps put you: on the music, plus your recent earliness.
+const mine = (s, t) => s.hands && leading(s) ? beat(s, t) + s.offset : null;
+const inStep = (s, i) => i ? Math.cos(s.theta[i] - beat(s, s.clock)) > Math.cos(CLOSE) : leading(s);
+const countIn = s => s.theta.reduce((sum, _, i) => sum + inStep(s, i), 0);
+
+function step(s, dt) {
+  // Returns the dancers who stamped and the one who tripped, if any.
+  const old = s.theta, stamped = [];
+  s.theta = advance(old, s.clock, dt, t => mine(s, t), s.dance.K, 0, null, TAU / s.dance.pace);
+  s.clock += dt;
+  for (let i = 1; i < N; i++) if (Math.floor(s.theta[i] / TAU) > Math.floor(old[i] / TAU)) stamped.push(i);
+  let tripped = null;
+  if (s.trips.length && s.cycles(s.clock) >= s.trips[0][0]) {
+    tripped = s.trips.shift()[1]; s.theta[tripped] -= 0.35 * TAU;
+  }
+  for (const n of s.notes) if (!n.done && s.clock > n.time + GOOD) { n.done = "missed"; s.missed++; s.streak = 0; }
+  if (s.clock > 0 && s.clock < s.length) s.lit += dt * countIn(s);
+  return {stamped, tripped};
+}
+function hit(s, key, t) {
+  const near = s.notes.filter(n => !n.done && Math.abs(n.time - t) <= GOOD);
+  const note = near.find(n => n.key === key);
+  if (!note) { s.streak = 0; return near.length ? "Wrong step" : "Off the beat"; }
+  const error = t - note.time, perfect = Math.abs(error) <= PERFECT;
+  note.done = "hit"; s.errors.push(error);
+  s.offset = (s.offset - error * (beat(s, t + 0.01) - beat(s, t)) / 0.01) / 2;
+  s.missed = 0; s.best = Math.max(s.best, ++s.streak);
+  s.points += (perfect ? 100 : 70) * countIn(s);
+  return perfect ? "Perfect" : error < 0 ? "A little early" : "A little late";
+}
+const share = s => s.points / (100 * N * s.notes.length);
+const stars = s => STARS.filter(x => share(s) >= x).length;
+
+// ---- Playing -----------------------------------------------------------------------
+let chosen = 0, s, playing = false, before = 0, landed, played, message, assisted, confetti = [], cardAt = 0, moved = {};
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem("lead-the-dance")) || {}; } catch (error) { /* Not available here. */ }
+
+function show(title, words, go, result) {
+  $("title").textContent = title; $("words").textContent = words; $("go").textContent = go;
+  $("stars").hidden = $("score").hidden = !result;
+  if (result) {
+    $("stars").textContent = "★".repeat(result.stars) + "☆".repeat(3 - result.stars);
+    $("stars").setAttribute("aria-label", `${result.stars} of 3 stars`);
+    $("score").textContent = result.text;
+  }
+  $("next").hidden = !result || chosen === DANCES.length - 1;
+  $("card").hidden = false; $("stop").disabled = true; cardAt = performance.now();
+}
+function menu() {
+  $("dances").replaceChildren(...DANCES.map((d, i) => {
+    const b = document.createElement("button"), name = document.createElement("span"), n = saved[i] || 0;
+    name.className = "name"; name.textContent = ` ${d.name}`;
+    b.append(`${i + 1}`, name, n ? ` ${"★".repeat(n)}` : "");
+    b.setAttribute("aria-label", `${i + 1}. ${d.name}, ${n} of 3 stars`);
+    b.setAttribute("aria-pressed", i === chosen); b.onclick = () => choose(i);
+    return b;
+  }));
+}
+function prepare() {
+  s = newGame(DANCES[chosen]); landed = Array(N).fill(-9); played = {cycle: -COUNT_IN, index: 0};
+  message = {text: "", at: -9}; assisted = $("auto").checked; confetti = []; moved = {}; handsLabel();
+}
+function choose(i) {
+  chosen = i; playing = false; if (bus) bus.disconnect(); prepare(); menu();
+  show(`${i + 1}. ${DANCES[i].name}`, DANCES[i].intro, "Start"); draw();
+}
+function start() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume(); newBus();
+  } catch (error) { audio = null; }
+  prepare(); playing = true; before = performance.now();
+  $("card").hidden = true; $("stop").disabled = false; $("stage").focus({preventScroll: true});
+  requestAnimationFrame(frame);
+}
+function finish() {
+  playing = false;
+  const n = assisted ? 0 : stars(s), hits = s.errors.length;
+  const text = `${s.points.toLocaleString("en")} points. ${hits} of ${s.notes.length} steps, `
+    + `longest streak ${s.best}. On average, ${(s.lit / s.length).toFixed(1)} of ${N} dancers were in step.`;
+  let words = n > 1 || (assisted && share(s) >= STARS[1]) ? s.dance.won : s.dance.lost
+    || "The more dancers in the light, the more each step is worth. Keep a steady beat, and give it time to travel round.";
+  if (hits > 5) {
+    const mean = Math.round(1000 * s.errors.reduce((a, b) => a + b, 0) / hits);
+    if (Math.abs(mean) > 35) words += ` You tended to step ${Math.abs(mean)} ms ${mean > 0 ? "late" : "early"}.`;
+  }
+  if (n > (saved[chosen] || 0)) {
+    saved[chosen] = n;
+    try { localStorage.setItem("lead-the-dance", JSON.stringify(saved)); } catch (error) { /* Not available here. */ }
+  }
+  menu();
+  show(assisted ? "Danced for you" : ["Try again?", "You held on!", "Well led!", "Wonderful!"][n], words, "Dance again", {stars: n, text});
+  $("card").focus({preventScroll: true});
+  if (n && !calm) {
+    confetti = Array.from({length: 40 * n}, (_, i) => ({x: Math.random(), y: -Math.random(), v: 0.25 + Math.random() * 0.3, i}));
+    requestAnimationFrame(party);
+  }
+}
+function party() {
+  if (playing || !confetti.length) return;
+  confetti.forEach(c => { c.y += c.v / 60; }); confetti = confetti.filter(c => c.y < 1);
+  draw(); requestAnimationFrame(party);
+}
+function say(words) { message = {text: words, at: s.clock}; }
+function handsLabel() {
+  $("hands").setAttribute("aria-pressed", !s.hands);
+  $("hands").innerHTML = `${s.hands ? "Let go" : "Take hands"} <span class="key">(↑)</span>`;
+}
+function press(key, t = null) {
+  if (!playing) return;
+  if (key === "hands") { s.hands = !s.hands; handsLabel(); say(s.hands ? "Hands joined" : "You let go"); return; }
+  if (t === null) {
+    if ($("auto").checked) return;
+    t = s.clock + Math.min(0.1, (performance.now() - before) / 1000);
+  }
+  if (t < -GOOD) return;   // Warming up during the count-in is free.
+  moved = {key, at: t};
+  const words = hit(s, key, t);
+  if (key === "stamp") landed[0] = t;
+  if (audio) instrument({kind: "stamp", value: {left: 1, stamp: 0, right: 2}[key], loud: 1}, audio.currentTime);
+  say(words);
+}
+const KEYS = {ArrowLeft: "left", ArrowRight: "right", ArrowDown: "stamp", Space: "stamp", ArrowUp: "hands"};
+document.addEventListener("keydown", e => {
+  if (!playing) {
+    // Leave time to stop tapping before a key can start the next dance.
+    if (e.code === "Enter" && e.target.tagName !== "BUTTON" && performance.now() - cardAt > 800) start();
+    return;
+  }
+  const key = KEYS[e.code];
+  if (!key || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Sliders and checkboxes keep their usual keys.
+  if (e.target.type === "range" || (e.target.type === "checkbox" && e.code === "Space")) return;
+  e.preventDefault();
+  if (!e.repeat) { $(key).classList.add("down"); press(key); }
+});
+document.addEventListener("keyup", e => {
+  const key = KEYS[e.code];
+  if (key) $(key).classList.remove("down");
+  if (key && playing && e.target.tagName === "BUTTON") e.preventDefault();
+});
+for (const key of ["left", "stamp", "right", "hands"]) {
+  $(key).addEventListener("pointerdown", e => { e.preventDefault(); press(key); });
+  $(key).addEventListener("click", e => { if (!e.detail) press(key); });   // Enter and screen readers.
+}
+$("go").onclick = start;
+$("next").onclick = () => choose(chosen + 1);
+$("stop").onclick = () => choose(chosen);
+$("volume").oninput = e => { if (bus) bus.gain.value = Number(e.target.value); };
+$("volume").onchange = $("auto").onchange = e => {
+  if ($("auto").checked) assisted = true;
+  if (playing) $("stage").focus({preventScroll: true});
+};
+
+function playMusic() {
+  if (!audio) return;
+  // Schedule early by the delay of the loudspeaker, so that sound and picture agree.
+  const delay = Math.min(0.2, audio.outputLatency || 0), tune = D.tunes[s.dance.tune];
+  for (;;) {
+    const n = tune[played.index], c = played.cycle + n[0], at = s.time(c);
+    if (c >= s.dance.cycles || at > s.clock + 0.3) return;
+    // Drums alone count you in.
+    if (at >= s.clock && (c >= 0 || n[1] === "drum"))
+      instrument({kind: n[1], value: n[2], loud: n[3]}, audio.currentTime + Math.max(0, at - s.clock - delay));
+    if (++played.index === tune.length) { played.index = 0; played.cycle += 4; }
+    // The tune is four cycles long; the count-in uses its last two.
+  }
+}
+function frame() {
+  if (!playing) return;
+  const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - before) / 1000));
+  before = now;
+  if (dt > 0) {
+    if ($("auto").checked) for (const n of s.notes) if (!n.done && n.time <= s.clock) press(n.key, n.time);
+    const had = leading(s), {stamped, tripped} = step(s, dt);
+    for (const i of stamped) {
+      landed[i] = s.clock;
+      if (audio) instrument({kind: "stamp", value: i, loud: 1}, audio.currentTime);
+    }
+    if (tripped !== null) say(`Dancer ${tripped + 1} tripped!`);
+    if (had && !leading(s)) say("You lost the beat. Step back in!");
+    playMusic();
+    if (s.clock > s.length + 0.3) finish();
+  }
+  draw();
+  if (playing) requestAnimationFrame(frame);
+}
+
+// ---- Drawing -----------------------------------------------------------------------
+const MARK = {left: "#2467b3", right: "#a34a17", stamp: "#0f8f82"};
+function mark(x, y, r, key) {
+  g.fillStyle = MARK[key]; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  g.fillStyle = "#fff"; g.beginPath();
+  if (key === "stamp") g.rect(x - r * 0.42, y - r * 0.42, r * 0.84, r * 0.84);
+  else {
+    const d = key === "left" ? -1 : 1;
+    g.moveTo(x + d * r * 0.58, y); g.lineTo(x - d * r * 0.34, y - r * 0.52); g.lineTo(x - d * r * 0.34, y + r * 0.52);
+  }
+  g.fill();
+}
+function lane(w) {
+  const ring = w * 0.2, y = 42, speed = Math.max(130, w * 0.24), r = 19;
+  g.fillStyle = C.dark ? "rgba(255,255,255,.06)" : "rgba(20,60,60,.06)"; g.fillRect(0, y - 28, w, 56);
+  g.strokeStyle = C.text; g.lineWidth = 3; g.beginPath(); g.arc(ring, y, r + 5, 0, TAU); g.stroke();
+  for (const n of s.notes) {
+    const x = ring + (n.time - s.clock) * speed;
+    if (n.done === "hit" || x < -r || x > w + r) continue;
+    g.globalAlpha = n.done ? 0.25 : 1; mark(x, y, r, n.key);
+  }
+  g.globalAlpha = 1;
+  const age = s.clock - message.at, middle = 94;
+  if (s.clock < 0) text(playing ? "Listen to the beat…" : "", w / 2, middle, 18, C.text, "center", 700);
+  else if (age < 1) text(message.text, w / 2, middle, 18, C.text, "center", 700);
+  text(`${s.points.toLocaleString("en")} points`, w - 14, middle, 16, C.text, "right", 700);
+  if (s.streak > 3) text(`${s.streak} in a row`, w - 14, middle + 19, 13, C.muted, "right");
+  text(`${countIn(s)} of ${N} in step`, 14, middle, 16, C.text, "left", 700);
+}
+// How far a dancer has moved sideways at a phase: out on one step, back on the next.
+const side = phase => Math.sin(phase / 2) * Math.abs(Math.sin(phase / 2));
+function circle(w, h) {
+  const top = 112, high = h - top, rx = Math.min(w * 0.36, 330), ry = high * 0.23, cx = w / 2, cy = top + high * 0.65;
+  const size = Math.min(high * 0.27, w * 0.17), me = beat(s, s.clock) + s.offset, all = countIn(s);
+  const place = i => { const q = TAU * i / N + Math.PI / 2; return [cx + rx * Math.cos(q), cy + ry * Math.sin(q)]; };
+  g.fillStyle = `rgba(232, 176, 64, ${0.03 * all})`; g.strokeStyle = C.border; g.lineWidth = 1;
+  g.beginPath(); g.ellipse(cx, cy, rx * 1.25, ry * 1.4, 0, 0, TAU); g.fill(); g.stroke();
+  const hand = [];
+  for (const i of [...s.theta.keys()].sort((a, b) => place(a)[1] - place(b)[1])) {
+    const [x, y] = place(i), phase = i ? s.theta[i] : leading(s) ? me : 0, recent = s.clock - moved.at;
+    const shift = i ? side(phase) : recent < 0.4 ? {left: -1, right: 1, stamp: 0}[moved.key] * Math.sin(Math.PI * recent / 0.4) : 0;
+    const at = x + shift * size * 0.22;
+    if (inStep(s, i)) {
+      g.fillStyle = C.dark ? "rgba(240, 190, 80, .5)" : "rgba(240, 180, 50, .55)";
+      g.beginPath(); g.ellipse(x, y + 2, size * 0.55, size * 0.17, 0, 0, TAU); g.fill();
+    }
+    hand[i] = dancer(at, y, size, i, phase, s.clock - landed[i]);
+  }
+  g.strokeStyle = C.dark ? "#e8b967" : "#b07a1c"; g.lineWidth = Math.max(2, size * 0.05);
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N, p = hand[i], q = hand[j];
+    if ((!i || !j) && mine(s, s.clock) === null) continue;
+    g.beginPath(); g.moveTo(p.x, p.y); g.quadraticCurveTo((p.x + q.x) / 2, (p.y + q.y) / 2 + size * 0.22, q.x, q.y); g.stroke();
+  }
+  text("You", cx, Math.min(h - 5, cy + ry + size * 0.3), 15, C.text, "center", 700);
+}
+function draw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, r = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.fillStyle = C.panel; g.fillRect(0, 0, w, h);
+  circle(w, h); lane(w);
+  for (const c of confetti) { g.fillStyle = color(c.i % N); g.fillRect(c.x * w + 12 * Math.sin(9 * c.y + c.i), c.y * h, 7, 11); }
+}
+window.addEventListener("resize", draw);
+$("card").style.background = C.panel;
+choose(0);
+
+// Used by the automated checks: play a whole dance with these same rules, without waiting.
+// error: how far off each step is, in seconds (alternating early and late); skip: miss every
+// skip-th step; free: cycles during which you let go of the others' hands.
+window.game = {
+  dances: DANCES.map(d => d.name),
+  state: () => ({playing, clock: s.clock, points: s.points, hits: s.errors.length, hands: s.hands, audio: audio && audio.state}),
+  steps: () => s.notes.filter(n => !n.done).map(n => [n.time - s.clock, n.key]),
+  play(i, {error = 0, skip = 0, free = null, idle = false} = {}) {
+    const x = newGame(DANCES[i]), plan = x.notes.map((n, k) => [n.time + error * (k % 2 ? 1 : -1), n.key, k]);
+    while (x.clock < x.length + 0.3) {
+      const c = x.cycles(x.clock);
+      x.hands = !free || c < free[0] || c > free[1];
+      while (!idle && plan.length && plan[0][0] <= x.clock) {
+        const [t, key, k] = plan.shift();
+        if (!skip || (k + 1) % skip) hit(x, key, t);
+      }
+      step(x, 1 / 60);
+    }
+    return {stars: stars(x), share: share(x), inStep: x.lit / x.length, hits: x.errors.length, notes: x.notes.length, end: countIn(x)};
+  },
+};
+</script>
+</body>
+</html>

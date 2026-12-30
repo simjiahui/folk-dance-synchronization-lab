@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "docs/screenshots"
 PAGES = [
     "Join the circle",
+    "Game: lead the dance",
     "Make your own dance",
     "Following the music",
     "Staying in step",
@@ -37,6 +38,36 @@ def player(page):
     frame = page.locator('iframe[title="st.iframe"]').element_handle().content_frame()
     frame.wait_for_function("window.playerState")
     return frame
+
+
+def check_game(page, frame):
+    # Whole dances, played at once by the rules that visitors play by.
+    play = "([dance, how]) => game.play(dance, how)"
+    for dance in range(5):
+        assert frame.evaluate(play, [dance, {"idle": True}])["stars"] == 0
+        if dance < 3:
+            assert frame.evaluate(play, [dance, {"error": 0.05, "skip": 6}])["stars"] == 3
+            assert frame.evaluate(play, [dance, {"error": 0.1, "skip": 4}])["stars"] >= 1
+    # Perfect steps cannot break the wave; letting go for a while can.
+    stuck = frame.evaluate(play, [3, {}])
+    freed = frame.evaluate(play, [3, {"error": 0.05, "free": [2, 4]}])
+    assert stuck["stars"] == 0 and stuck["inStep"] < 3, stuck
+    assert freed["stars"] >= 2 and freed["end"] == 8, freed
+    assert frame.evaluate(play, [4, {"error": 0.05, "free": [0, 3]}])["stars"] >= 2
+
+    # A real dance with the keyboard, then letting go and taking hands again.
+    frame.get_by_role("button", name="Start").click()
+    keys = {"left": "ArrowLeft", "right": "ArrowRight", "stamp": "Space"}
+    for _ in range(5):
+        wait, key = frame.evaluate("game.steps()[0]")
+        page.wait_for_timeout(max(0, wait * 1000))
+        page.keyboard.press(keys[key])
+    state = frame.evaluate("game.state()")
+    assert state["hits"] == 5 and state["points"] > 0 and state["audio"] == "running", state
+    page.keyboard.press("ArrowUp")
+    assert not frame.evaluate("game.state()")["hands"]
+    page.keyboard.press("ArrowUp")
+    assert frame.evaluate("game.state()")["hands"]
 
 
 def main():
@@ -116,6 +147,12 @@ def main():
                 assert frame.evaluate("circle.state()")["taps"] >= 3
                 if args.screenshots:
                     page.screenshot(path=str(SHOTS / "join.png"))
+            if name == "Game: lead the dance":
+                frame = page.locator('iframe[title="st.iframe"]').element_handle().content_frame()
+                frame.wait_for_function("window.game")
+                check_game(page, frame)
+                if args.screenshots:
+                    page.screenshot(path=str(SHOTS / "game.png"))
             if name == "Make your own dance":
                 page.get_by_text("Download this dance").click()
                 for label in ("Trajectory CSV", "Complete run NPZ", "Complete run JSON"):

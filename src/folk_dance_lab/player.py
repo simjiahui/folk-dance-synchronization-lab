@@ -1,4 +1,4 @@
-"""Browser pages with animation and sound: the dance player and "Join the circle".
+"""Browser pages with animation and sound: the dance player, "Join the circle" and the game.
 
 Dancer motion and stamps come from the simulated phases. The tune is an original
 pattern synthesized in the browser; it follows the simulated musical cycle.
@@ -112,3 +112,12 @@ def circle_html(colors, dancers=8, period=2.1):
         "loop": loop,
     }
     return _page("circle.html", data, colors)
+
+
+def game_html(colors, dancers=8):
+    """The visitor hears the music and leads. Tunes are four cycles long, in units of a cycle."""
+    tunes = {
+        pattern: score(Music(kind="entrainment", period=1.0, pattern=pattern), 4 - 1e-9)
+        for pattern in ("regular", "3+2+2")
+    }
+    return _page("game.html", {"dancers": dancers, "tunes": tunes}, colors)
