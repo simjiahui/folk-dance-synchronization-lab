@@ -144,7 +144,8 @@ leader.
 - Results are saved at least as often as the requested interval.
 - A stumble splits the calculation exactly at its time. The saved value at that moment is the
   one just after the stumble.
-- "Join the circle" runs in the browser, using Heun's method with steps of at most 5 ms.
+- "Join the circle" and the game run in the browser, using Heun's method with steps of at
+  most 5 ms.
 
 The tests in `tests/test_engine.py` and `tests/test_player.py` check these results; see
 [Validation](https://github.com/simjiahui/folk-dance-synchronization-lab/blob/main/docs/VALIDATION.md).

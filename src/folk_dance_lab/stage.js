@@ -1,4 +1,4 @@
-// Shared by player.html and circle.html: sound and drawing helpers.
+// Shared by player.html, circle.html and game.html: the live model, sound and drawing helpers.
 // Each page defines C (colors), N (dancers) and the #volume control first.
 const $ = id => document.getElementById(id);
 const canvas = $("stage"), g = canvas.getContext("2d"), TAU = 2 * Math.PI;
@@ -72,4 +72,29 @@ function dancer(x, y, size, i, phase, landed) {
 function text(s, x, y, size, fill, align = "left", weight = 400) {
   g.fillStyle = fill; g.font = `${weight} ${size}px "Source Sans Pro", system-ui, sans-serif`;
   g.textAlign = align; g.textBaseline = "alphabetic"; g.fillText(s, x, y);
+}
+
+// ---- The model, for pages where the visitor dances -----------------------------------
+// theta[0] is you. me is your phase, or null while you hold nobody's hands. Everyone else has
+// natural pace W and is pulled by their neighbours with strength K and by the music with F.
+function rates(theta, me, K, F, beat, W) {
+  return theta.map((x, i) => {
+    if (i === 0) return 0;
+    let pull = 0;
+    for (const j of [i - 1, (i + 1) % N])
+      if (j !== 0) pull += Math.sin(theta[j] - x);
+      else if (me !== null) pull += Math.sin(me - x);
+    return W + K * pull + F * Math.sin(beat - x);
+  });
+}
+// Heun's method in steps of at most 5 ms; phase and beat give values at a time.
+// beat may be null when F is 0.
+function advance(theta, t, dt, phase, K, F, beat, W) {
+  const steps = Math.ceil(dt / 0.005), h = dt / steps, music = beat || (() => 0);
+  for (let k = 0; k < steps; k++, t += h) {
+    const a = rates(theta, phase(t), K, F, music(t), W);
+    const b = rates(theta.map((x, i) => x + h * a[i]), phase(t + h), K, F, music(t + h), W);
+    theta = theta.map((x, i) => x + h * (a[i] + b[i]) / 2);
+  }
+  return theta;
 }

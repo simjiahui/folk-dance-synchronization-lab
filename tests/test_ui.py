@@ -81,3 +81,7 @@ def test_comparison_and_maths():
 
 def test_join_the_circle():
     app("Join the circle")
+
+
+def test_game():
+    app("Game: lead the dance")

@@ -30,7 +30,8 @@ python examples/browser_smoke.py
 | Start-page scenes | Each does what its caption says |
 | Animation and sound | Player receives the simulated phases; stamps fall on completed cycles; drum beats match the model's accents |
 | Join the circle | Limit for leading others checked in the package and in the browser code; taps and sound in a real browser |
-| App | All eight pages and main actions, in a simulated and a real browser |
+| Game | Every dance can be won and none by doing nothing; the wave needs letting go; keys and sound in a real browser |
+| App | All nine pages and main actions, in a simulated and a real browser |
 
 These checks show that the software solves its equations correctly. They do not show
 that the equations describe human dancers; see [research context](RESEARCH.md).

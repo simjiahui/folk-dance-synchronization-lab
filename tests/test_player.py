@@ -10,7 +10,7 @@ from folk_dance_lab.forcing import PATTERNS, Music
 from folk_dance_lab.metrics import neighbor_coherence, order_parameter
 from folk_dance_lab.model import Simulation, simulate
 from folk_dance_lab.networks import contact_graph, visual_graph
-from folk_dance_lab.player import circle_html, player_data, player_html, score, stamps
+from folk_dance_lab.player import circle_html, game_html, player_data, player_html, score, stamps
 from folk_dance_lab.scenes import SCENES, scene_config, stuck_ensemble, winding
 
 
@@ -88,6 +88,17 @@ def test_circle_page_is_complete():
     assert not re.search(r"/\*(DATA|COLORS|STAGE)\*/", page)
     data = json.loads(re.search(r"const D = (.*), C = ", page)[1])
     assert data["notes"] and max(note[0] for note in data["notes"]) < data["loop"]
+
+
+def test_game_page_is_complete():
+    page = game_html({"bg": "#fff", "dark": False})
+    assert not re.search(r"/\*(DATA|COLORS|STAGE)\*/", page)
+    tunes = json.loads(re.search(r"const D = (.*), C = ", page)[1])["tunes"]
+    for pattern, notes in tunes.items():
+        # Drums fall where the steps of the dances do; times are in cycles.
+        drums = [note[0] for note in notes if note[1] == "drum" and note[0] < 1 - 1e-9]
+        assert_allclose(drums, Music(pattern=pattern).onsets, atol=1e-12)
+        assert max(note[0] for note in notes) < 4
 
 
 def test_letting_go_frees_a_circle_from_its_wave():

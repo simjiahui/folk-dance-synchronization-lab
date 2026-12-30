@@ -26,15 +26,16 @@ from folk_dance_lab.metrics import (
 )
 from folk_dance_lab.model import Kick, Simulation, simulate
 from folk_dance_lab.networks import contact_graph, coupling_matrix, laplacian, visual_graph
-from folk_dance_lab.player import circle_html, player_html
+from folk_dance_lab.player import circle_html, game_html, player_html
 from folk_dance_lab.plots import GOLD, TEAL, series, style
 from folk_dance_lab.scenes import SCENES, scene_config
 
 st.set_page_config(page_title="Folk Dance Synchronization Lab", page_icon="◉", layout="wide")
 ROOT = Path(__file__).parent
-START, JOIN, FLOOR, MUSIC, STEP, COMPARE, PREDICT, MATHS = PAGES = [
+START, JOIN, GAME, FLOOR, MUSIC, STEP, COMPARE, PREDICT, MATHS = PAGES = [
     "Start here",
     "Join the circle",
+    "Game: lead the dance",
     "Make your own dance",
     "Following the music",
     "Staying in step",
@@ -409,6 +410,7 @@ if page == START:
     st.header("Where to go next")
     st.markdown(
         f"- **{JOIN}:** become one of the dancers yourself.\n"
+        f"- **{GAME}:** you hear the music, and seven dancers depend on you.\n"
         f"- **{FLOOR}:** choose the dancers, formation and music yourself.\n"
         f"- **{COMPARE}:** see which formation gets into step best.\n"
         f"- **{MATHS}:** build up the equation from a single dancer."
@@ -467,6 +469,38 @@ elif page == JOIN:
             "instead. Oscillators driven by one leader, or *pacemaker*, on rings and chains were "
             "studied by Radicchi and Meyer-Ortmanns (2006); see the sources under "
             f"**{MATHS}**."
+        )
+
+elif page == GAME:
+    heading(
+        "Lead the dance",
+        "You are the only one who can hear the music. Step in time, and bring the whole circle "
+        "with you through your two hands.",
+    )
+    components.html(game_html(theme()), height=680, scrolling=True)
+    st.subheader("How to play")
+    st.markdown(
+        "- **Step** when a mark reaches the ring: left arrow, right arrow, or the spacebar to "
+        "stamp. On a phone, use the buttons.\n"
+        "- **Gold light** means that a dancer is in step with the music. The more dancers in the "
+        "light, the more points each step is worth.\n"
+        "- **Miss three steps in a row** and you lose the lead until your next good step.\n"
+        "- **Let go** of your neighbours with the up arrow, and press it again to take their "
+        "hands. You will need this once the wave comes.\n"
+        "- Wireless headphones can delay the sound. If you always seem to be late, try without "
+        "them."
+    )
+    st.caption(
+        "Your stars are kept in your browser only. The steps and tunes were made up for this game."
+    )
+    with st.expander("What is real here?"):
+        st.markdown(
+            "The seven dancers are not scripted. They follow the same equation as in the rest "
+            "of the app, and your steps set the position of the dancer they hold hands with. "
+            "The waves, the recoveries and the limit on how fast you can pull people along all "
+            "come from the model.\n\n"
+            "The points and stars are only for fun, and nothing here has been compared with how "
+            "people really lead a dance."
         )
 
 elif page == FLOOR:
